@@ -125,7 +125,6 @@ public class musheor extends MeteorAddon {
         Modules.get().add(new Printer());
 
         // Testing
-        //Modules.get().add(new TestModule());
 
         // Main
         Modules.get().add(new AirPlace());
