@@ -1,0 +1,76 @@
+// Common module - holds shared source code
+// Uses fabric-loom with 1.21.4 for IDE symbol resolution
+// This module is NOT built directly; version modules include its sources
+
+plugins {
+    id "fabric-loom" version "1.15-SNAPSHOT"
+}
+
+// Use 1.21.4 as the reference version for IDE
+def minecraft_version = "1.21.4"
+def yarn_mappings = "1.21.4+build.8"
+def meteor_version = "1.21.4-SNAPSHOT"
+def baritone_version = "1.11.1"
+
+loom {
+    accessWidenerPath = file("src/main/resources/musheor.accesswidener")
+}
+
+repositories {
+    maven {
+        name = "Meteor Dev Releases"
+        url = "https://maven.meteordev.org/releases"
+    }
+    maven {
+        name = "Meteor Dev Snapshots"
+        url = "https://maven.meteordev.org/snapshots"
+    }
+    flatDir {
+        dirs '../v1_21_4/libs'
+    }
+}
+
+dependencies {
+    // Fabric
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    // Meteor
+    modImplementation "meteordevelopment:meteor-client:${meteor_version}"
+    modImplementation "baritone:baritone-api-fabric:${baritone_version}"
+    implementation 'dev.babbaj:nether-pathfinder:1.6'
+    implementation 'org.java-websocket:Java-WebSocket:1.5.4'
+
+    // Litematica (for IDE resolution)
+    modCompileOnly files("../v1_21_4/libs/litematica-fabric-1.21.4-0.21.4.jar")
+    modCompileOnly files("../v1_21_4/libs/malilib-fabric-1.21.4-0.23.4.jar")
+
+    // Xaero (for IDE resolution)
+    modCompileOnly files("../v1_21_4/libs/xaerominimap-fabric-1.21.4-25.3.10.jar")
+    modCompileOnly files("../v1_21_4/libs/xaeroworldmap-fabric-1.21.4-1.40.11.jar")
+    modCompileOnly files("../v1_21_4/libs/XaeroPlus-2.30.10+fabric-1.21.4.jar")
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = "UTF-8"
+    it.options.release = 21
+}
+
+// Disable build tasks - this module is only for IDE resolution
+tasks.named('build') { enabled = false }
+tasks.named('jar') { enabled = false }
+tasks.named('remapJar') { enabled = false }
+
+loom {
+    runConfigs.configureEach {
+        ideConfigGenerated = false
+    }
+}

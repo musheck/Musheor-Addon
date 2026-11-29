@@ -1,0 +1,112 @@
+plugins {
+    id "fabric-loom" version "1.15-SNAPSHOT"
+}
+
+base {
+    archivesName = "musheor-${rootProject.effectiveVersion}+${project.minecraft_version}"
+}
+
+// Include common sources - they get compiled with this version's mappings
+sourceSets {
+    main {
+        java {
+            srcDir project(':common').file('src/main/java')
+            srcDir 'src/main/java' // Version-specific overrides
+            if (rootProject.isPlus) {
+                srcDir project(':common').file('src/plus')
+            }
+        }
+        resources {
+            srcDir project(':common').file('src/main/resources')
+            srcDir 'src/main/resources' // Version-specific resources
+        }
+    }
+}
+
+loom {
+    accessWidenerPath = project(':common').file("src/main/resources/musheor.accesswidener")
+
+    runConfigs.configureEach {
+        ideConfigGenerated = true
+        runDir = "run/${project.minecraft_version}"
+    }
+
+    runConfigs.client {
+        name = "Minecraft Client (${project.minecraft_version})"
+    }
+
+    runConfigs.server {
+        name = "Minecraft Server (${project.minecraft_version})"
+    }
+}
+
+repositories {
+    maven {
+        name = "Meteor Dev Releases"
+        url = "https://maven.meteordev.org/releases"
+    }
+    maven {
+        name = "Meteor Dev Snapshots"
+        url = "https://maven.meteordev.org/snapshots"
+    }
+    maven {
+        url "https://chocolateminecraft.com/maven"
+        name "Xaero's Maven"
+    }
+
+    flatDir {
+        dirs 'libs'
+    }
+}
+
+dependencies {
+    // Fabric
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    // Meteor
+    modImplementation "meteordevelopment:meteor-client:${project.meteor_version}"
+    modImplementation "baritone:baritone-api-fabric:${project.baritone_version}"
+    implementation 'dev.babbaj:nether-pathfinder:1.6'
+    implementation include('org.java-websocket:Java-WebSocket:1.5.4')
+
+
+    // Litematica
+    modCompileOnly files("libs/litematica-fabric-1.21.4-0.21.4.jar")
+    modCompileOnly files("libs/malilib-fabric-1.21.4-0.23.4.jar")
+
+    // Xearo
+    modImplementation "xaero.minimap:xaerominimap-fabric-1.21.4:25.3.10"
+    modImplementation "xaero.map:xaeroworldmap-fabric-1.21.4:1.40.11"
+    modCompileOnly files("libs/XaeroPlus-2.30.10+fabric-1.21.4.jar")
+    modCompileOnly files("libs/xaerolib-fabric-1.0.42+1.21.4.jar")
+}
+
+processResources {
+    def propertyMap = [
+        "version"   : rootProject.version,
+        "mc_version": project.minecraft_version,
+    ]
+
+    filesMatching("fabric.mod.json") {
+        expand(propertyMap)
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = "UTF-8"
+    it.options.release = 21
+}
+
+tasks.named('remapJar') {
+    archiveBaseName.set("musheor")
+    archiveVersion.set("${rootProject.effectiveVersion.replace(' ', '-')}+${project.minecraft_version}")
+    archiveClassifier.set("")
+    destinationDirectory.set(rootProject.file("build/libs/${rootProject.buildSubdir}"))
+}

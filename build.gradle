@@ -1,0 +1,38 @@
+// fabric-loom versions are defined per-subproject
+
+ext {
+    // plus=true in gradle.properties or -Pplus / -Pplus=true on the command line; plus=false means public.
+    // Plus sources (common/src/plus) are not part of the public repository.
+    isPlus = project.findProperty('plus')?.toString()?.trim()?.toLowerCase() in ['', 'true']
+    effectiveVersion = isPlus ? project.plus_version : project.public_version
+    buildSubdir = isPlus ? 'plus' : 'public'
+}
+
+allprojects {
+    group = project.maven_group
+    version = rootProject.effectiveVersion
+}
+
+subprojects {
+    repositories {
+        mavenCentral()
+    }
+}
+
+// Per-version build tasks: build1_21_4, build1_21_5, ...
+def minecraftVersions = ['1.21.4', '1.21.5', '1.21.8', '1.21.11']
+
+minecraftVersions.each { mcVersion ->
+    def projectPath = ":v${mcVersion.replace('.', '_')}"
+    tasks.register("build${mcVersion.replace('.', '_')}") {
+        group = 'musheor'
+        description = "Build musheor for Minecraft ${mcVersion}"
+        dependsOn "${projectPath}:build"
+    }
+}
+
+tasks.register('buildAll') {
+    group = 'musheor'
+    description = 'Build musheor for all Minecraft versions'
+    dependsOn minecraftVersions.collect { ":v${it.replace('.', '_')}:build" }
+}
