@@ -15,7 +15,6 @@
     "ScreenHandlerMixin",
     "ViaClientVehicleStorageMixin",
     "MixinClientPlayerInteractionManager",
-    "meteor.ClientPlayerInteractionManagerMixin",
     "meteor.PlayerListHudMixin"
   ],
   "injectors": {
