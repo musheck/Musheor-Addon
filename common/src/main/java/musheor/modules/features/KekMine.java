@@ -48,6 +48,7 @@ import net.minecraft.world.RaycastContext;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 
 import static musheor.modules.automation.HighwayBuilder.getIsEchestFarming;
 import static musheor.modules.automation.HighwayBuilder.isEating;
@@ -102,6 +103,32 @@ public class KekMine extends Module {
             .min(0)
             .max(10)
             .visible(silentSwap::get)
+            .build()
+    );
+
+    private final Setting<ListMode> listMode = sgGeneral.add(
+        new EnumSetting.Builder<ListMode>()
+            .name("list-mode")
+            .description("Which blocks KekMine handles when you mine by hand. Blocks it skips are mined the vanilla way. Does not affect kek-nuker or other modules.")
+            .defaultValue(ListMode.Disabled)
+            .build()
+    );
+
+    private final Setting<List<Block>> whitelist = sgGeneral.add(
+        new BlockListSetting.Builder()
+            .name("whitelist")
+            .description("The blocks KekMine should mine.")
+            .defaultValue()
+            .visible(() -> listMode.get() == ListMode.Whitelist)
+            .build()
+    );
+
+    private final Setting<List<Block>> blacklist = sgGeneral.add(
+        new BlockListSetting.Builder()
+            .name("blacklist")
+            .description("The blocks KekMine should not mine.")
+            .defaultValue()
+            .visible(() -> listMode.get() == ListMode.Blacklist)
             .build()
     );
 
@@ -244,6 +271,12 @@ public class KekMine extends Module {
 
     /** environmentFactor() at the start of the previous tick and this one, for seeding new contexts. */
     private static float lastTickEnvFactor = 1.0f, thisTickEnvFactor = 1.0f;
+
+    public enum ListMode {
+        Disabled,
+        Whitelist,
+        Blacklist
+    }
 
     public static class MineContext {
         public final BlockPos pos;
@@ -592,6 +625,21 @@ public class KekMine extends Module {
         sendSlotPacket(bestSlot);
         holdRestoreSlot = realSlot;
         holdRestoreTick = tickCounter + PARK_HOLD_TICKS;
+    }
+
+    /**
+     * Whether a manual click on {@code pos} should be handled by KekMine, according to the list filter.
+     * Blocks that fail it are left to vanilla mining. Module-driven breaks (kek-nuker, echest-farmer, ...)
+     * call {@link #handleBlockClick} directly and are intentionally not filtered here.
+     */
+    public boolean passesListFilter(BlockPos pos) {
+        if (mc.world == null) return true;
+        Block block = mc.world.getBlockState(pos).getBlock();
+        return switch (listMode.get()) {
+            case Whitelist -> whitelist.get().contains(block);
+            case Blacklist -> !blacklist.get().contains(block);
+            case Disabled -> true;
+        };
     }
 
     public void onStartBreakingBlock(BlockPos pos) {
