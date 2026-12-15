@@ -61,7 +61,7 @@ public class EchestFarmer extends Module {
 
     private final Setting<Boolean> superFarm = settings.getDefaultGroup().add(new BoolSetting.Builder()
         .name("super-farm-20bps")
-        .description("Uses instant rebreak when mining enderchests to speed up the farming process up to 20 blocks per second.")
+        .description("Uses instant rebreak when mining enderchests to speed up the farming process up to 20 blocks per second. Needs a decoy block nearby to hide it from Grim (see KekMine); without one each chest is mined normally.")
         .defaultValue(true)
         .build()
     );
@@ -78,6 +78,8 @@ public class EchestFarmer extends Module {
 
     /** How long the fallback break is given to land before we go back to rebreaking regardless. */
     private static final int RECOVERY_TICKS = 40;
+    /** Ticks between decoy STARTs while rebreaking. */
+    private static final int DECOY_INTERVAL = 20;
 
     public static BlockPos target;
     private int currentCount;
@@ -91,6 +93,8 @@ public class EchestFarmer extends Module {
     private Block lastRebreakBlock;
     private int rebreakStallTicks;
     private int rebreakRecoveryTicks;
+    private boolean hiddenFromGrim;
+    private int decoyWait;
 
     public static EchestFarmer instance;
 
@@ -116,6 +120,8 @@ public class EchestFarmer extends Module {
         lastRebreakBlock = null;
         rebreakStallTicks = 0;
         rebreakRecoveryTicks = 0;
+        hiddenFromGrim = false;
+        decoyWait = 0;
     }
 
     @EventHandler
@@ -188,7 +194,18 @@ public class EchestFarmer extends Module {
             return;
         }
 
-        if (superFarm.get()) {
+        boolean rebreaking = superFarm.get() && currentCount >= 2;
+        if (rebreaking && rebreakRecoveryTicks == 0) {
+            switchToPickaxe(false);
+            if (decoyWait > 0) decoyWait--;
+            if (decoyWait == 0 && kekStance.sendDecoyStart()) {
+                hiddenFromGrim = true;
+                decoyWait = DECOY_INTERVAL;
+            }
+            if (!hiddenFromGrim) rebreaking = false;
+        }
+
+        if (superFarm.get() && (currentCount < 2 || rebreaking)) {
             if (currentCount < 2) {
                 if (isEmpty && (!expectingEchest || placedTimeout == 0)) {
                     if (!prepareForPlacement(Items.ENDER_CHEST)) {
@@ -222,10 +239,12 @@ public class EchestFarmer extends Module {
 
                 if (rebreakRecoveryTicks > 0) {
                     if (isEmpty) {
-                        // The fallback break landed, so the server has this position parked again.
                         rebreakRecoveryTicks = 0;
+                        return;
                     } else {
                         rebreakRecoveryTicks--;
+                        hiddenFromGrim = false; // a real START on the chest
+                        decoyWait = 0;
                         switchToPickaxe(false);
                         if (kekStance.isActive()) kekStance.handleBlockClick(target, mc.world.getBlockState(target), false);
                         else BlockUtils.breakBlock(target, true);
@@ -247,6 +266,7 @@ public class EchestFarmer extends Module {
             }
         } else {
             if (isEchestHere) {
+                hiddenFromGrim = false;
                 switchToPickaxe(false);
                 if (kekStance.isActive()) kekStance.handleBlockClick(target, mc.world.getBlockState(target), false);
                 else BlockUtils.breakBlock(target, true);
