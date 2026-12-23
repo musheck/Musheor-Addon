@@ -3,7 +3,6 @@
 package musheor.mixin;
 
 import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import musheor.modules.features.KekMine;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
@@ -24,7 +23,7 @@ public class MixinClientPlayerInteractionManager {
             // Insta-mineable blocks are broken vanilla-style inside instantKekBlock (no fast-break packets);
             // only progressive breaks use KekMine's START-offset machinery. Under silent-swap the held item
             // isn't the tool, so vanilla's held-item canInstaBreak misses these — check our best tool too.
-            if (BlockUtils.canInstaBreak(pos) || (kekMine.canSilentSwap() && KekMine.bestToolInstaBreaks(pos)))
+            if (KekMine.heldInstaBreaks(pos) || (kekMine.canSilentSwap() && KekMine.bestToolInstaBreaks(pos)))
                 KekMine.instantKekBlock(pos);
             else kekMine.onStartBreakingBlock(pos);
             cir.setReturnValue(true);
@@ -37,7 +36,7 @@ public class MixinClientPlayerInteractionManager {
         if (kekMine.isActive() && !MinecraftClient.getInstance().player.isCreative() && kekMine.passesListFilter(pos)) {
             // Insta-mineable blocks are broken vanilla-style; only progressive breaks use KekMine. Under
             // silent-swap the held item isn't the tool, so also check our best tool for insta-breakability.
-            if (BlockUtils.canInstaBreak(pos) || (kekMine.canSilentSwap() && KekMine.bestToolInstaBreaks(pos)))
+            if (KekMine.heldInstaBreaks(pos) || (kekMine.canSilentSwap() && KekMine.bestToolInstaBreaks(pos)))
                 KekMine.instantKekBlock(pos);
             else kekMine.onStartBreakingBlock(pos);
             cir.setReturnValue(true);
