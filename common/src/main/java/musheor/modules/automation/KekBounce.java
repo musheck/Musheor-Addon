@@ -19,6 +19,7 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.player.AutoEat;
+import meteordevelopment.meteorclient.systems.modules.player.AutoGap;
 import meteordevelopment.meteorclient.systems.modules.player.ChestSwap;
 
 import meteordevelopment.meteorclient.systems.modules.world.Timer;
@@ -38,6 +39,7 @@ import musheor.utils.manager.FlightManager;
 import musheor.utils.manager.PongHold;
 import musheor.utils.manager.RotationManager;
 import musheor.utils.system.HighwayNetworkManager;
+import musheor.utils.system.MusheorSystem;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.component.DataComponentTypes;
@@ -101,7 +103,7 @@ public class KekBounce extends Module {
 
     private final Setting<Boolean> fakeFly = sgGrim.add(new BoolSetting.Builder()
         .name("fake-fly")
-        .description("Bounce while wearing a chestplate. Keeps the elytra in your hotbar and only puts it on for the instant the glide is started, so it takes no durability.")
+        .description("Bounce while wearing a chestplate. Keeps the elytra in your hotbar and only puts it on for the instant the glide is started, so it takes no durability. Yields the hand to AutoEat/AutoGap while they eat, and takes it back when they are done.")
         .defaultValue(false)
         .build()
     );
@@ -447,7 +449,7 @@ public class KekBounce extends Module {
     private int     fakeFlySlot = -1;
     /** The slot the player had selected before we took the hotbar over, or -1 when we have not. */
     private int     fakeFlySavedSlot = -1;
-    /** True while we have handed the elytra back to the chest so AutoEat can get on with a meal. */
+    /** True while fake-fly has stood down for an AutoEat/AutoGap meal: no swaps, no packets, chest untouched until the hand is free. */
     private boolean fakeFlyEating;
 
     @Override
@@ -801,6 +803,11 @@ public class KekBounce extends Module {
      */
     private void maintainGlide() {
         if (fakeFly.get() && tickFakeFly()) return;
+        // Stood down for a meal: stay completely silent. A START_FALL_FLYING here would ride the
+        // chestplate the server refuses — and worse, any packet from us in the meal's opening window
+        // can clear the use before it starts. The player simply drops; the bounce hops on when the
+        // meal is over.
+        if (fakeFlyEating) return;
 
         if (!mc.player.isGliding() && !mc.player.isOnGround()) {
             mc.player.startGliding();
@@ -809,21 +816,41 @@ public class KekBounce extends Module {
     }
 
     private boolean tickFakeFly() {
-        if (Modules.get().get(AutoEat.class).eating) {
+        // ── yielding the hand to a meal ───────────────────────────────────────────────────
+        // While AutoEat or AutoGap eats (or the player is using any item by hand) it selects a hotbar
+        // slot and right-clicks — the same slot, and the same right-click, that the elytra/chestplate
+        // cycle runs on. Side by side the two fight over the hand: fake-fly keeps swapping the pair back
+        // under the meal, the food never gets eaten, and the eater retries forever.
+        //
+        // The stand-down has to be absolutely quiet — zero packets, right-clicks and selection
+        // changes alike. A meal's first use packet and the server's "you are using" sync cross on the
+        // wire, and anything that moves the hand or resyncs the selection in between clears the use
+        // before it starts — the meal restarts from zero, forever. (The client does not predict a use
+        // locally: isUsingItem() only flips when the server says so, and a held use key re-fires
+        // doItemUse every few ticks until it does — so the window is real and it is exactly when a
+        // stray packet hurts the most.) AutoEat gets a swap-delay head start before its first use
+        // packet, but AutoGap does not — its meal is already on the wire by the tick we first see it —
+        // so not even a benign selection hand-back may be sent here. While the hand is busy, fake-fly
+        // sends nothing: no swaps, no deploys, no glide packets, no slot changes, and the chest stays
+        // exactly as it was — the pair is untouched, the eater's own changeSlot picks the food, the
+        // meal eats in peace, and the cycle picks up where it left off with nothing to undo. The
+        // bounce degrades to ground-hopping for the meal's length (jump and forward stay pressed),
+        // which costs no elytra durability at all.
+        if (handIsBusy()) {
             if (!fakeFlyEating) {
                 fakeFlyEating = true;
-                if (!wearingElytra() && holdingElytra()) useHeldItem();
-                // Hand back the slot the player had before we took it, so AutoEat can pick its food.
-                if (fakeFlySavedSlot >= 0) InventoryManager.selectHotbarSlot(fakeFlySavedSlot);
+                MusheorSystem.debug("%sFake-fly: standing down for a meal — cycle paused, hand is yours.", Formatting.GOLD);
             }
+            // Nothing else — maintainGlide() stays silent while fakeFlyEating is up.
             return false;
         }
 
         if (fakeFlyEating) {
-            // Meal over: the elytra went on for it, so put the chestplate back before flying on it again.
+            // Hand free again. The chest never changed during the meal, so there is nothing to put
+            // back — the cycle simply picks up: the pair slot is re-selected below and the next deploy
+            // goes out as usual.
             fakeFlyEating = false;
-            if (resolveFakeFlySlot() >= 0) InventoryManager.selectHotbarSlot(fakeFlySlot);
-            if (wearingElytra() && holdingChestplate()) useHeldItem();
+            MusheorSystem.debug("%sFake-fly: hand free again — resuming the cycle.", Formatting.GOLD);
         }
 
         if (resolveFakeFlySlot() < 0) return false; // no elytra and no chestplate to cycle — fly as-is
@@ -934,13 +961,25 @@ public class KekBounce extends Module {
     }
 
     /**
-     * True while the bounce is being flown in a chestplate rather than on a worn elytra.
+     * True while the player's hand is committed to a meal — fake-fly must not touch it.
      *
-     * Read by {@code MixinEntity#getPose}: a gliding pose while a chestplate is on is a stance the server
-     * will not agree with, so the pose has to follow what is actually on the chest this tick.
+     * Two signals, because neither alone is enough:
+     *
+     *  - The AutoEat/AutoGap eating flags cover the whole meal, including the ticks between bites when
+     *    the hand is momentarily free. AutoEat's flag is read raw — the same read HighwayBuilder makes —
+     *    behind a null check, because a module instance replaced in the registry (replaced by name,
+     *    stored by class) must not NPE the tick.
+     *  - {@code isUsingItem()} is the ground truth that something is being used right now — a meal
+     *    under way, whoever started it: AutoEat, AutoGap, or the player by hand. A use in progress is
+     *    the one thing fake-fly's right-clicks can always break, so it stands fake-fly down on its own,
+     *    even if a flag never rose.
      */
-    public boolean isFakeFlying() {
-        return isActive() && fakeFly.get() && !fakeFlyEating;
+    private boolean handIsBusy() {
+        AutoEat autoEat = Modules.get().get(AutoEat.class);
+        if (autoEat != null && autoEat.eating) return true;
+        AutoGap autoGap = Modules.get().get(AutoGap.class);
+        if (autoGap != null && autoGap.isEating()) return true;
+        return mc.player != null && mc.player.isUsingItem();
     }
 
     private void handleObstaclePasser() {
@@ -1067,12 +1106,12 @@ public class KekBounce extends Module {
     private boolean needsToRepair() {
         if (!repairElytra.get()) return false;
         if (!mc.player.getEquippedStack(EquipmentSlot.CHEST).getItem().equals(Items.ELYTRA)) return false;
-        if (Modules.get().get(AutoEat.class).eating) return false;
+        if (handIsBusy()) return false; // throwing XP bottles is the same hand fight as the elytra cycle
         return getElytraDurabilityPercent() <= elytraMinThresholdPercent.get();
     }
 
     private void handleRepair() {
-        if (Modules.get().get(AutoEat.class).eating) return;
+        if (handIsBusy()) return;
         if (getElytraDurabilityPercent() >= elytraMaxThresholdPercent.get()) {
             repairing = false;
             return;
