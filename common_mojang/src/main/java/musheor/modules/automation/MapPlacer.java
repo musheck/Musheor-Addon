@@ -612,12 +612,12 @@ public class MapPlacer extends Module {
             Vector3d pos = new Vector3d(world.x, world.y, world.z);
             if (!NametagUtils.to2D(pos, labelScale.get(), labelDistanceScaling.get())) continue;
 
-            NametagUtils.begin(pos);
+            NametagUtils.begin(pos, event.graphics);
             textRenderer.begin(event.graphics);
             double width = textRenderer.getWidth(text);
             textRenderer.render(text, -width / 2.0, -textRenderer.getHeight() / 2.0, colorFor(cell));
             textRenderer.end();
-            NametagUtils.end();
+            NametagUtils.end(event.graphics);
         }
     }
 

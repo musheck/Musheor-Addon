@@ -515,7 +515,7 @@ public class MoreTags extends Module {
 
             if (!NametagUtils.to2D(pos, scale.get(), tagDistanceScaling.get())) continue;
 
-            NametagUtils.begin(pos);
+            NametagUtils.begin(pos, event.graphics);
             TextRenderer textRenderer = TextRenderer.get();
 
             float iconSize = (float)(8 * skinScale.get() * 2);
@@ -536,7 +536,7 @@ public class MoreTags extends Module {
                 textRenderer.end();
             }
 
-            NametagUtils.end();
+            NametagUtils.end(event.graphics);
         }
     }
 
@@ -562,7 +562,7 @@ public class MoreTags extends Module {
             Vector3d pos = new Vector3d(headPos.x, headPos.y, headPos.z);
             if (!NametagUtils.to2D(pos, playerTagScale.get(), playerTagDistanceScaling.get())) continue;
 
-            NametagUtils.begin(pos);
+            NametagUtils.begin(pos, event.graphics);
 
             TextRenderer tr = TextRenderer.get();
             float pad = backgroundPadding.get().floatValue();
@@ -665,7 +665,7 @@ public class MoreTags extends Module {
                 float itemY = -(totalNameLineH / 2f) - pad - itemSz - spacing;
 
                 for (ItemStack stack : items) {
-                    RenderUtils.drawItem(event.graphics, stack, (int) itemStartX, (int) itemY, itemScale.get().floatValue(), false);
+                    RenderUtils.drawItem(event.graphics, stack, (int) itemStartX, (int) itemY, itemScale.get().floatValue(), false, null, false);
 
                     if (stack.getCount() > 1) {
                         String countStr = String.valueOf(stack.getCount());
@@ -679,7 +679,7 @@ public class MoreTags extends Module {
                 }
             }
 
-            NametagUtils.end();
+            NametagUtils.end(event.graphics);
         }
     }
 

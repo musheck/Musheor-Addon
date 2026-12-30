@@ -169,7 +169,6 @@ public class Printer extends Module {
     private final Map<BlockPos, PlacedSign> placedSigns = new java.util.concurrent.ConcurrentHashMap<>();
     private static final class PlacedSign {
         final int tick;
-        volatile boolean textSent;
         PlacedSign(int tick) { this.tick = tick; }
     }
 
@@ -797,6 +796,7 @@ public class Printer extends Module {
         if (restockType.get() != RestockType.Disabled && pathfind.get()) {
             Block neededBlock = getNextNeededBlock();
             if (neededBlock == null) {
+                if (!placedSigns.isEmpty()) return;
                 boolean nothingLeft = selectionType.get() == SelectionType.Litematica
                     ? posAndBlocks.isEmpty()
                     : (posAndBlocks.isEmpty() && chunkPositions.isEmpty());
@@ -1017,6 +1017,7 @@ public class Printer extends Module {
                             return;
                         }
                         if (exhaustedBlock == null) {
+                            if (!placedSigns.isEmpty()) return;
                             info("All blocks placed!");
                             if (finishedSound.get()) VersionHelper.get().playSoundPlayer(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE);
                             toggle();
@@ -1200,7 +1201,7 @@ public class Printer extends Module {
                             // False = nothing was sent (Rotate places once per tick), so stop instead of
                             // booking this position as attempted.
                             if (!batch.place(pair.first(), hit, freeHit)) break;
-                            if (pair.second().getBlock() instanceof SignBlock) onSignPlaced(pair.first(), state.getPlacementType());
+                            if (pair.second().getBlock() instanceof SignBlock) onSignPlaced(pair.first());
                             // Merge the second half in the same tick: the server applies the clicks in order,
                             // so this one lands on the half just placed. If that placement failed, it hits air
                             // and simply places a half there instead. Not with Rotate, whose placement is sent
@@ -1828,15 +1829,12 @@ public class Printer extends Module {
     // ---------------------------------------------------------------------------
 
     /**
-     * Placing a sign makes us its editor server-side, and the server applies our packets in order, so the text
-     * can follow the placement straight away instead of waiting for the editor packet. Rotate is the exception:
-     * its placement goes out later in the tick, so that path sends the text when the editor packet arrives.
+     * The text is sent when the server's editor packet arrives, not right after the placement. Since 26.x the
+     * server queues sign updates apart from the other packets, so an update sent in the same tick can run
+     * before the sign exists and is then dropped.
      */
-    private void onSignPlaced(BlockPos pos, MusheorSystem.PlacementType type) {
-        if (!noSignEditor.get()) return;
-        PlacedSign sign = new PlacedSign(currentTick);
-        placedSigns.put(pos.immutable(), sign);
-        if (type != MusheorSystem.PlacementType.Rotate) sign.textSent = sendSignText(pos, true);
+    private void onSignPlaced(BlockPos pos) {
+        if (noSignEditor.get()) placedSigns.put(pos.immutable(), new PlacedSign(currentTick));
     }
 
     /** Sends the schematic's lines for the sign at {@code pos}. False when there was no schematic text to send. */
@@ -1856,7 +1854,7 @@ public class Printer extends Module {
         if (sign == null) return;
 
         event.cancel();
-        if (!sign.textSent) mc.execute(() -> sendSignText(VersionHelper.get().signPos(packet), VersionHelper.get().signIsFront(packet)));
+        mc.execute(() -> sendSignText(VersionHelper.get().signPos(packet), VersionHelper.get().signIsFront(packet)));
     }
 
     // ---------------------------------------------------------------------------
