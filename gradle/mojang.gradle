@@ -1,0 +1,88 @@
+// Shared build logic for the 26.x modules. Minecraft 26.x is unobfuscated, so there are no
+// mappings and no remapJar, and the sources use Mojang names (common_mojang/).
+
+def mc = project.minecraft_version
+def commonDir = rootProject.file('common_mojang/src/main')
+
+// Plus sources exist for Yarn only, so these are always public builds
+version = project.public_version
+
+sourceSets {
+    main {
+        java {
+            srcDir new File(commonDir, 'java')
+        }
+        resources {
+            srcDir new File(commonDir, 'resources')
+        }
+    }
+}
+
+loom {
+    accessWidenerPath = new File(commonDir, 'resources/musheor.accesswidener')
+
+    runConfigs.configureEach {
+        ideConfigGenerated = true
+        runDir = "run/${mc}"
+    }
+
+    runConfigs.client {
+        name = "Minecraft Client (${mc})"
+    }
+
+    runConfigs.server {
+        name = "Minecraft Server (${mc})"
+    }
+}
+
+repositories {
+    maven {
+        name = "Meteor Dev Releases"
+        url = "https://maven.meteordev.org/releases"
+    }
+    maven {
+        name = "Meteor Dev Snapshots"
+        url = "https://maven.meteordev.org/snapshots"
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    implementation "meteordevelopment:meteor-client:${project.meteor_version}"
+    implementation "meteordevelopment:baritone:${project.baritone_version}"
+    // Baritone loads it on client start
+    runtimeOnly files(rootProject.file('v1_21_11/libs/nether-pathfinder-1.6.jar'))
+
+    // Litematica, MaLiLib, Xaero and XaeroPlus: optional at runtime, needed to compile
+    compileOnly fileTree(dir: 'libs', include: '*.jar')
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
+    options.release = 25
+}
+
+tasks.named('processResources') {
+    // icon and cape are shared with the 1.21.x modules
+    from(rootProject.file('common/src/main/resources')) { include 'assets/**' }
+
+    def propertyMap = ["version": project.public_version, "mc_version": mc]
+    inputs.properties(propertyMap)
+    filesMatching("fabric.mod.json") {
+        expand(propertyMap)
+    }
+}
+
+tasks.named('jar') {
+    from(rootProject.file('LICENSE'))
+    archiveBaseName = "musheor"
+    archiveVersion = "${project.public_version}+${mc}"
+    destinationDirectory = rootProject.file("build/libs/public")
+}

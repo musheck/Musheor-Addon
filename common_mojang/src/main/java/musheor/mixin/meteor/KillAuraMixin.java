@@ -2,6 +2,7 @@
 
 package musheor.mixin.meteor;
 
+import meteordevelopment.meteorclient.utils.entity.EntityAgeTest;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.friends.Friends;
@@ -10,7 +11,6 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.combat.KillAura;
 import meteordevelopment.meteorclient.utils.entity.SortPriority;
 import meteordevelopment.meteorclient.utils.player.PlayerUtils;
-import net.minecraft.entity.mob.*;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
@@ -18,7 +18,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.monster.MagmaCube;
+import net.minecraft.world.entity.monster.cubemob.MagmaCube;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -61,24 +61,24 @@ public abstract class KillAuraMixin extends Module {
      * on all four. Falls back to {@code Both} (no filtering) if none of the names are present.
      */
     @Unique
-    private KillAura.EntityAge ageFilter(String... names) {
+    private EntityAgeTest ageFilter(String... names) {
         for (String name : names) {
             Setting<?> setting = settings.get(name);
-            if (setting != null && setting.get() instanceof KillAura.EntityAge age) return age;
+            if (setting != null && setting.get() instanceof EntityAgeTest age) return age;
         }
 
-        return KillAura.EntityAge.Both;
+        return EntityAgeTest.Both;
     }
 
     /** Age filter for passive mobs (animals, villagers). */
     @Unique
-    private KillAura.EntityAge passiveAgeFilter() {
+    private EntityAgeTest passiveAgeFilter() {
         return ageFilter("passive-mob-age-filter", "mob-age-filter");
     }
 
     /** Age filter for hostile mobs with baby variants (zombies, piglins, hoglins, zoglins). */
     @Unique
-    private KillAura.EntityAge hostileAgeFilter() {
+    private EntityAgeTest hostileAgeFilter() {
         return ageFilter("hostile-mob-age-filter", "mob-age-filter");
     }
 

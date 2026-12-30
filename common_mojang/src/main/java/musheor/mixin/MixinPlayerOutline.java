@@ -20,7 +20,7 @@ public class MixinPlayerOutline {
     private void makeGlow(CallbackInfoReturnable<Boolean> cir) {
         Entity entity = (Entity)(Object)this;
         if (entity instanceof Player player && mutualManager.shouldRender(player)) {
-            if (mutualManager.shouldGlow(player) && !Minecraft.getInstance().options.hideGui) {
+            if (mutualManager.shouldGlow(player) && !Minecraft.getInstance().gui.hud.isHidden()) {
                 cir.setReturnValue(true);
             }
         }
@@ -30,9 +30,9 @@ public class MixinPlayerOutline {
     private void getTeamColorValue(CallbackInfoReturnable<Integer> cir) {
         Entity entity = (Entity)(Object)this;
         if (entity instanceof Player player && mutualManager.shouldRender(player)) {
-            if (mutualManager.isPost(player)) cir.setReturnValue(ChatFormatting.GREEN.getColor());
-            else if (mutualManager.isKek(player)) cir.setReturnValue(ChatFormatting.AQUA.getColor());
-            else if (mutualManager.isDevs(player)) cir.setReturnValue(ChatFormatting.DARK_PURPLE.getColor());
+            if (mutualManager.isPost(player)) cir.setReturnValue(0x55FF55);
+            else if (mutualManager.isKek(player)) cir.setReturnValue(0x55FFFF);
+            else if (mutualManager.isDevs(player)) cir.setReturnValue(0xAA00AA);
         }
     }
 }

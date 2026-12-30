@@ -1483,7 +1483,7 @@ public class KekMine extends Module {
 
     public boolean notInRange(BlockPos pos) {
         if (pos == null) return false;
-        return mc.player.getEyePosition().distanceTo(pos.getCenter()) > Modules.get().get(KekNuker.class).range.get() + 1;
+        return mc.player.getEyePosition().distanceTo(Vec3.atCenterOf(pos)) > Modules.get().get(KekNuker.class).range.get() + 1;
     }
 
     public BlockPos getPrimaryPos()   { return primary   != null ? primary.pos   : null; }

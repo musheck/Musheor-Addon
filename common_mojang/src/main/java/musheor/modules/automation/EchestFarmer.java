@@ -184,8 +184,8 @@ public class EchestFarmer extends Module {
             return;
         }
 
-        if (mc.screen instanceof ContainerScreen) {
-            mc.screen.onClose();
+        if (mc.gui.screen() instanceof ContainerScreen) {
+            mc.gui.screen().onClose();
         }
 
         if (isObstructed && currentCount < 2) {

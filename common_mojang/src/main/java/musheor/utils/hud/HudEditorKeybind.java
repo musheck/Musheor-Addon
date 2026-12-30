@@ -12,7 +12,7 @@ public class HudEditorKeybind {
     private final Minecraft mc = Minecraft.getInstance();
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.screen != null) return;
-        if (MusheorSystem.get().openEditor.get().isPressed()) mc.execute(() -> mc.setScreen(new CustomButtonManagerScreen(mc.screen)));
+        if (mc.gui.screen() != null) return;
+        if (MusheorSystem.get().openEditor.get().isPressed()) mc.execute(() -> mc.gui.setScreen(new CustomButtonManagerScreen(mc.gui.screen())));
     }
 }

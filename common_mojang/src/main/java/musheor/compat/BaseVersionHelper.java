@@ -6,23 +6,15 @@ import org.joml.Matrix3x2fStack;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuSampler;
-import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.brigadier.context.CommandContext;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import meteordevelopment.meteorclient.commands.arguments.PlayerListEntryArgumentType;
-import meteordevelopment.meteorclient.mixin.ContainerComponentAccessor;
 import meteordevelopment.meteorclient.renderer.Renderer2D;
-import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -36,18 +28,17 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * 1.21.11 implementation of VersionHelper.
+ * The parts of VersionHelper that are identical on every 26.x version.
  */
-public class VersionHelperImpl implements VersionHelper {
+public abstract class BaseVersionHelper implements VersionHelper {
 
     private static final Gson GSON_INSTANCE = new GsonBuilder()
         .setPrettyPrinting()
@@ -58,11 +49,7 @@ public class VersionHelperImpl implements VersionHelper {
         return GSON_INSTANCE;
     }
 
-    private static final Minecraft mc = Minecraft.getInstance();
-
-    public static void init() {
-        VersionHelper.setInstance(new VersionHelperImpl());
-    }
+    protected static final Minecraft mc = Minecraft.getInstance();
 
     @Override
     public Vec3 getPlayerPos() {
@@ -71,7 +58,7 @@ public class VersionHelperImpl implements VersionHelper {
 
     @Override
     public Vec3 getVelocity(ClientboundSetEntityMotionPacket packet) {
-        return packet.getMovement();
+        return packet.movement();
     }
 
     @Override
@@ -84,11 +71,6 @@ public class VersionHelperImpl implements VersionHelper {
 
     @Override
     public boolean isTool(ItemStack stack) { return stack.getComponents().has(DataComponents.TOOL); }
-
-    @Override
-    public NonNullList<ItemStack> getStacks(ContainerComponentAccessor container) {
-        return container.meteor$getStacks();
-    }
 
     @Override
     public void playSoundAtBlockCenter(BlockPos pos, SoundEvent sound, SoundSource category, float volume, float pitch) {
@@ -131,15 +113,18 @@ public class VersionHelperImpl implements VersionHelper {
             Integer.MAX_VALUE,
             (short) 0,
             (byte) 3,
-            ClickType.PICKUP,
+            ContainerInput.PICKUP,
             Int2ObjectMaps.emptyMap(),
             HashedStack.EMPTY));
     }
 
     @Override
     public void interactEntityAt(Entity entity, InteractionHand hand) {
-        mc.gameMode.startPrediction(mc.level, sequence ->
-            ServerboundInteractPacket.createInteractionPacket(entity, false, hand, entity.position()));
+        if (mc.getConnection() == null) return;
+
+        // Vanilla sends the hit position relative to the entity.
+        Vec3 location = entity.getBoundingBox().getCenter().subtract(entity.position());
+        mc.getConnection().send(new ServerboundInteractPacket(entity.getId(), hand, location, mc.player.isShiftKeyDown()));
     }
 
     @Override
@@ -150,13 +135,6 @@ public class VersionHelperImpl implements VersionHelper {
     @Override
     public int getInt(CompoundTag tag, String key, int defaultValue) {
         return tag.getInt(key).orElse(defaultValue);
-    }
-
-    @Override
-    public boolean hasControlDown() {
-        long window = mc.getWindow().handle();
-        return GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
-            || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
     }
 
     @Override
@@ -176,31 +154,19 @@ public class VersionHelperImpl implements VersionHelper {
     }
 
     @Override
-    public void drawSkinTexture(Identifier textureId, float x, float y, float w, float h) {
-        AbstractTexture tex = mc.getTextureManager().getTexture(textureId);
-        if (tex == null) return;
-        GpuTextureView gpuTextureView = tex.getTextureView();
-        if (gpuTextureView == null) return;
-        GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-        Renderer2D.TEXTURE.begin();
-        Renderer2D.TEXTURE.texQuad(x, y, w, h, Color.WHITE);
-        Renderer2D.TEXTURE.render(gpuTextureView, sampler);
-    }
-
-    @Override
     public void renderColorRenderer() {
         Renderer2D.COLOR.render();
     }
 
     @Override
-    public void pushHudScale(GuiGraphics context, float scale) {
+    public void pushHudScale(GuiGraphicsExtractor context, float scale) {
         Matrix3x2fStack matrices = context.pose();
         matrices.pushMatrix();
         matrices.scale(scale, scale);
     }
 
     @Override
-    public void popHudScale(GuiGraphics context) {
+    public void popHudScale(GuiGraphicsExtractor context) {
         context.pose().popMatrix();
     }
 }

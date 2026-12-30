@@ -271,7 +271,7 @@ public class HighwayBuilder extends Module {
     public WWidget getWidget(GuiTheme theme) {
         WVerticalList list = theme.verticalList();
         list.add(theme.button("Configure E-Chest slots")).widget().action =
-            () -> mc.setScreen(new EchestConfigScreen(mc.screen));
+            () -> mc.gui.setScreen(new EchestConfigScreen(mc.gui.screen()));
         return list;
     }
 

@@ -22,7 +22,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Fireworks;
@@ -355,11 +355,11 @@ public class FlightManager {
      *
      */
     private static void swapChestArmor(int hotbarSlot) {
-        mc.gameMode.handleInventoryMouseClick(
+        mc.gameMode.handleContainerInput(
             mc.player.inventoryMenu.containerId,
             CHEST_ARMOR_SLOT,
             hotbarSlot,
-            ClickType.SWAP,
+            ContainerInput.SWAP,
             mc.player
         );
     }

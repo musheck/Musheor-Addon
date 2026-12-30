@@ -106,7 +106,7 @@ public abstract class TimerMixin extends Module {
 
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
-                if (chunkManager.getChunk(playerPos.x + x, playerPos.z + z, ChunkStatus.FULL, false) == null) {
+                if (chunkManager.getChunk(playerPos.x() + x, playerPos.z() + z, ChunkStatus.FULL, false) == null) {
                     if (++unloadedCount > unloadedThreshold.get()) return unloadedCount;
                 }
             }

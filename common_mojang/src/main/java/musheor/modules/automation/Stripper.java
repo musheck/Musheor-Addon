@@ -2,6 +2,9 @@
 
 package musheor.modules.automation;
 
+import musheor.compat.VersionHelper;
+import musheor.utils.Strippables;
+import net.minecraft.tags.ItemTags;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
@@ -17,7 +20,6 @@ import meteordevelopment.meteorclient.utils.player.FindItemResult;
 import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
-import musheor.mixin.AxeItemAccessor;
 import musheor.musheor;
 import musheor.utils.internal.HighwayState;
 import musheor.utils.internal.PlacementEngine;
@@ -28,10 +30,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundBlockChangedAckPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
-import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
-import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.HoneycombItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -198,12 +197,7 @@ public class Stripper extends Module {
 
     @EventHandler
     private void onPacketSend(PacketEvent.Send event) {
-        int seq;
-        if (event.packet instanceof ServerboundUseItemOnPacket p) seq = p.getSequence();
-        else if (event.packet instanceof ServerboundPlayerActionPacket p) seq = p.getSequence();
-        else if (event.packet instanceof ServerboundUseItemPacket p) seq = p.getSequence();
-        else return;
-        sentSeq = Math.max(sentSeq, seq);
+        sentSeq = Math.max(sentSeq, VersionHelper.get().sequenceOf(event.packet));
     }
 
     @EventHandler
@@ -478,12 +472,12 @@ public class Stripper extends Module {
     }
 
     private FindItemResult findAxe() {
-        return InvUtils.find(stack -> stack.getItem() instanceof AxeItem);
+        return InvUtils.find(stack -> stack.is(ItemTags.AXES));
     }
 
     /** Runs {@code action} with an axe in the main hand and puts the previous slot straight back. */
     private void withAxe(Runnable action) {
-        if (mc.player.getMainHandItem().getItem() instanceof AxeItem) {
+        if (mc.player.getMainHandItem().is(ItemTags.AXES)) {
             action.run();
             return;
         }
@@ -555,7 +549,7 @@ public class Stripper extends Module {
 
     /** The block a single axe interaction turns {@code block} into, or null if an axe does nothing to it. */
     public static Block nextState(Block block) {
-        Block stripped = AxeItemAccessor.getStrippedBlocks().get(block);         // logs, wood, stems, bamboo
+        Block stripped = Strippables.get().get(block);         // logs, wood, stems, bamboo
         if (stripped != null) return stripped;
 
         Block unwaxed = HoneycombItem.WAX_OFF_BY_BLOCK.get().get(block);  // waxed copper -> unwaxed, same oxidation

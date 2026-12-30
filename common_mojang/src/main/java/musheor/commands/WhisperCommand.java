@@ -8,7 +8,7 @@ import meteordevelopment.meteorclient.commands.arguments.PlayerListEntryArgument
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import musheor.compat.VersionHelper;
 import musheor.modules.tech.Whisper;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 import static musheor.utils.PlayerUtils.onChat;
 
@@ -22,7 +22,7 @@ public class WhisperCommand extends Command {
     static int length = Modules.get().get(Whisper.class).length.get();
 
     @Override
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         // This branch runs when the player argument is provided
         builder.then(argument("player", PlayerListEntryArgumentType.create()).executes((context) -> {
             if (VersionHelper.get().getName(context) != null) {

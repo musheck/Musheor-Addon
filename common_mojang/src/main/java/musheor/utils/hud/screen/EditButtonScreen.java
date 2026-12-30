@@ -6,7 +6,7 @@ import musheor.utils.hud.CustomHudButton;
 import musheor.utils.hud.CustomHudButton.ScreenTarget;
 import musheor.utils.hud.actions.*;
 import musheor.utils.system.MusheorSystem;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -115,13 +115,13 @@ public class EditButtonScreen extends Screen {
             b -> {
                 if (!labelField.getValue().isBlank()) button.label = labelField.getValue();
                 MusheorSystem.get().save();
-                minecraft.setScreen(parent);
+                minecraft.gui.setScreen(parent);
             }
         ).pos(cx + 4, height - 55).size(76, 20).build());
 
         addRenderableWidget(Button.builder(
             Component.literal("← Back"),
-            b -> minecraft.setScreen(parent)
+            b -> minecraft.gui.setScreen(parent)
         ).pos(cx - 25, height - 28).size(50, 16).build());
     }
 
@@ -195,31 +195,31 @@ public class EditButtonScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, width, height, 0xC0101010);
     }
 
     @Override
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(context, mouseX, mouseY, delta);
 
         int cx = width / 2;
 
-        context.drawCenteredString(font, title, cx, 10, 0xFFFFFFFF);
-        context.drawString(font, Component.literal("Label:"), cx - 75, 20, 0xFFAAAAAA);
+        context.centeredText(font, title, cx, 10, 0xFFFFFFFF);
+        context.text(font, Component.literal("Label:"), cx - 75, 20, 0xFFAAAAAA);
 
         int swatchX = cx - 75 + 152;
         context.fill(swatchX + 2, 32, swatchX + 18, 48, 0xFF000000 | button.getTextColor());
 
         if (mouseX >= swatchX && mouseX <= swatchX + 20
             && mouseY >= 30 && mouseY <= 50) {
-            context.drawString(font,
+            context.text(font,
                 Component.literal(CustomHudButton.COLOR_NAMES[button.textColorIndex]),
                 swatchX + 22, 37,
                 0xFF000000 | button.getTextColor());
         }
 
-        context.drawString(font, Component.literal("Show on:"), cx - 75, 52, 0xFFAAAAAA);
+        context.text(font, Component.literal("Show on:"), cx - 75, 52, 0xFFAAAAAA);
         for (ScreenTarget target : ScreenTarget.values()) {
             if (button.screenTarget == target) {
                 int bx = cx - 75 + target.ordinal() * 52;
@@ -227,15 +227,15 @@ public class EditButtonScreen extends Screen {
             }
         }
 
-        context.drawString(font, Component.literal("Size:"), cx - 75, 80, 0xFFAAAAAA);
-        context.drawString(font, Component.literal("W:"), cx - 75 + 18, 90, 0xFFAAAAAA);
-        context.drawCenteredString(font,
+        context.text(font, Component.literal("Size:"), cx - 75, 80, 0xFFAAAAAA);
+        context.text(font, Component.literal("W:"), cx - 75 + 18, 90, 0xFFAAAAAA);
+        context.centeredText(font,
             Component.literal(String.valueOf(button.width)), cx - 75 + 33, 90, 0xFFFFFFFF);
-        context.drawString(font, Component.literal("H:"), cx + 10 + 18, 90, 0xFFAAAAAA);
-        context.drawCenteredString(font,
+        context.text(font, Component.literal("H:"), cx + 10 + 18, 90, 0xFFAAAAAA);
+        context.centeredText(font,
             Component.literal(String.valueOf(button.height)), cx + 10 + 33, 90, 0xFFFFFFFF);
 
-        context.drawString(font, Component.literal("Action type:"), cx - 75, 106, 0xFFAAAAAA);
+        context.text(font, Component.literal("Action type:"), cx - 75, 106, 0xFFAAAAAA);
         for (ActionType type : ActionType.values()) {
             if (selectedActionType == type) {
                 int bx = cx - 150 + type.ordinal() * 78;
@@ -243,11 +243,11 @@ public class EditButtonScreen extends Screen {
             }
         }
 
-        context.drawString(font, Component.literal("── Current actions ──"), cx - 75, 208, 0xFFAAAAAA);
+        context.text(font, Component.literal("── Current actions ──"), cx - 75, 208, 0xFFAAAAAA);
 
         int ay = 220;
         for (int i = 0; i < button.actions.size(); i++) {
-            context.drawString(font,
+            context.text(font,
                 Component.literal((i + 1) + ". " + describeAction(button.actions.get(i))),
                 cx - 75, ay, 0xFFFFFFFF);
 
@@ -256,12 +256,12 @@ public class EditButtonScreen extends Screen {
                 && mouseY >= ay - 2 && mouseY <= ay + 10) {
                 context.fill(removeX, ay - 2, removeX + 30, ay + 10, 0x88FF3333);
             }
-            context.drawString(font, Component.literal("[x]"), removeX, ay, 0xFFFF4444);
+            context.text(font, Component.literal("[x]"), removeX, ay, 0xFFFF4444);
             ay += 14;
         }
 
         if (button.actions.isEmpty()) {
-            context.drawString(font,
+            context.text(font,
                 Component.literal("No actions yet."), cx - 75, ay, 0xFF888888);
         }
     }

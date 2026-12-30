@@ -24,7 +24,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -35,10 +34,10 @@ import javax.imageio.ImageIO;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.lang.reflect.Field;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.*;
+import java.util.List;
 
 public class MoreTags extends Module {
 
@@ -489,13 +488,8 @@ public class MoreTags extends Module {
     }
 
     private UUID getPearlOwnerUuid(ThrownEnderpearl pearl) {
-        try {
-            Field f = Projectile.class.getDeclaredField("ownerUuid");
-            f.setAccessible(true);
-            return (UUID) f.get(pearl);
-        } catch (Exception e) {
-            return null;
-        }
+        Entity owner = pearl.getOwner();
+        return owner == null ? null : owner.getUUID();
     }
 
     // ── Pearl render ─────────────────────────────────────────────────────────
@@ -535,7 +529,7 @@ public class MoreTags extends Module {
             }
 
             if (showName) {
-                textRenderer.beginBig();
+                textRenderer.beginBig(event.graphics);
                 double w = textRenderer.getWidth(playerName);
                 float nameX = hasSkin ? 2 : (float)(-w / 2.0);
                 textRenderer.render(playerName, nameX, -textRenderer.getHeight() / 2f, tagColor.get());
@@ -577,7 +571,7 @@ public class MoreTags extends Module {
             boolean hasSkin = showPlayerSkin.get() && skinCache.containsKey(name);
 
             // Measure name line
-            tr.beginBig();
+            tr.beginBig(event.graphics);
             float nameW = (float) tr.getWidth(name);
             float nameH = (float) tr.getHeight();
             tr.end();
@@ -620,7 +614,7 @@ public class MoreTags extends Module {
             }
 
             // Name text
-            tr.beginBig();
+            tr.beginBig(event.graphics);
             float textX = hasSkin ? -(totalNameLineW / 2f) + skinW : -(nameW / 2f);
             float textY = -(nameH / 2f);
 
@@ -638,7 +632,7 @@ public class MoreTags extends Module {
             // Distance
             if (distanceType.get() != DistanceType.Disabled) {
                 String distStr = String.format("[%dm]", (int) distance);
-                tr.begin();
+                tr.begin(event.graphics);
                 float distW = (float) tr.getWidth(distStr);
                 float distY = totalNameLineH / 2f + spacing;
 
@@ -671,11 +665,11 @@ public class MoreTags extends Module {
                 float itemY = -(totalNameLineH / 2f) - pad - itemSz - spacing;
 
                 for (ItemStack stack : items) {
-                    RenderUtils.drawItem(event.drawContext, stack, (int) itemStartX, (int) itemY, itemScale.get().floatValue(), false);
+                    RenderUtils.drawItem(event.graphics, stack, (int) itemStartX, (int) itemY, itemScale.get().floatValue(), false);
 
                     if (stack.getCount() > 1) {
                         String countStr = String.valueOf(stack.getCount());
-                        tr.begin(0.5, false, true);
+                        tr.begin(event.graphics, 0.5, false, true);
                         float countW = (float) tr.getWidth(countStr);
                         tr.render(countStr, itemStartX + itemSz - countW - 1, itemY + itemSz - (float) tr.getHeight(), new SettingColor(255, 255, 255));
                         tr.end();

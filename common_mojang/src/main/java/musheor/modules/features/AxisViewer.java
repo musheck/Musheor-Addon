@@ -130,7 +130,7 @@ public class AxisViewer extends Module {
 
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        if (mc.options.hideGui || mc.player == null || mc.level == null) return;
+        if (mc.gui.hud.isHidden() || mc.player == null || mc.level == null) return;
 
         AxisType axisType;
         int y;

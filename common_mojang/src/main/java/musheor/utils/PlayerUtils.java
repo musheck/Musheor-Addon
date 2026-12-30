@@ -2,6 +2,7 @@
 
 package musheor.utils;
 
+import net.minecraft.world.phys.Vec3;
 import meteordevelopment.meteorclient.systems.modules.misc.AutoReconnect;
 import meteordevelopment.meteorclient.systems.modules.movement.AutoWalk;
 import musheor.compat.VersionHelper;
@@ -43,7 +44,7 @@ public class PlayerUtils {
     }
 
     public static boolean isCenterWithinReach(BlockPos blockPos) {
-        return isWithinReach(blockPos.getCenter().x(), blockPos.getCenter().y(), blockPos.getCenter().z());
+        return isWithinReach(Vec3.atCenterOf(blockPos).x(), Vec3.atCenterOf(blockPos).y(), Vec3.atCenterOf(blockPos).z());
     }
 
     public static void cancelBaritone() {

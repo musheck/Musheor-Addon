@@ -11,7 +11,7 @@ import meteordevelopment.meteorclient.systems.friends.Friend;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,7 +24,7 @@ public abstract class FriendsCommandMixin extends Command {
     }
 
     @Inject(method = "build", at = @At("HEAD"), cancellable = true)
-    private void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder, CallbackInfo ci) {
+    private void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder, CallbackInfo ci) {
         builder.then(literal("add")
             .then(argument("player", StringArgumentType.word())
                 .executes(context -> {

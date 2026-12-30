@@ -15,7 +15,6 @@ import musheor.compat.VersionHelper;
 import musheor.musheor;
 import musheor.utils.manager.InventoryManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -126,8 +125,6 @@ public class AutoBreeder extends Module {
             mc.gameMode.startPrediction(mc.level, sequence ->
                 new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, sequence, yaw, pitch));
             VersionHelper.get().interactEntityAt(animal, InteractionHand.MAIN_HAND);
-            mc.gameMode.startPrediction(mc.level, sequence ->
-                ServerboundInteractPacket.createInteractionPacket(animal, false, InteractionHand.MAIN_HAND));
 
             animalsFed.put(animal.getUUID(), System.currentTimeMillis());
             return;

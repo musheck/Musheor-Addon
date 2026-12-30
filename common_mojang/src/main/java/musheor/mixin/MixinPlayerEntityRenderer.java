@@ -9,7 +9,7 @@ import musheor.utils.manager.RotationManager;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
@@ -23,16 +23,6 @@ import static musheor.utils.Handlers.mc;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
-/**
- * PER-VERSION COPY of the common mixin of the same name — see common/src/main/java/musheor/mixin.
- * Both target methods changed shape in 1.21.11 and the common descriptors no longer resolve here:
- *   - updateRenderState took AbstractClientPlayerEntity, now takes PlayerLikeEntity (the renderer became
- *     generic over {@code AvatarlikeEntity extends PlayerLikeEntity & ClientPlayerLikeEntity}).
- *   - renderLabelIfPresent dropped its Text and VertexConsumerProvider/int parameters for the new
- *     OrderedRenderCommandQueue + CameraRenderState pair; the label text now comes off the render state.
- * With defaultRequire=1 a stale descriptor is a hard startup failure, not a silent no-op, so this file
- * must be kept in step with the common copy whenever either changes.
- */
 @Mixin(AvatarRenderer.class)
 public class MixinPlayerEntityRenderer {
 
@@ -51,8 +41,6 @@ public class MixinPlayerEntityRenderer {
             Float pitch = RotationManager.getPendingPitch();
             if (yaw != null) state.bodyRot = yaw;
             if (pitch != null) state.xRot = pitch;
-            // Set directly rather than through RotationManager.setModelHeadYaw(): that helper reflects on the
-            // Yarn field name, which resolves in dev but not in a remapped jar. The field is stable on 1.21.11.
             state.yRot = 0f;
             state.flyingYRot = 0;
         }
@@ -73,7 +61,7 @@ public class MixinPlayerEntityRenderer {
     }
 
     @Inject(
-        method = "submitNameTag(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+        method = "submitNameDisplay(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
         at = @At("HEAD"),
         cancellable = true
     )

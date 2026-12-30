@@ -9,6 +9,7 @@
 
 package musheor.utils.internal;
 
+import net.minecraft.world.phys.Vec3;
 import musheor.compat.BaritoneHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -139,7 +140,7 @@ public class PathingHelper {
             for (int z = -searchRange; z <= searchRange; z++) {
                 BlockPos pos = new BlockPos(playerPos.getX() + x, playerY, playerPos.getZ() + z);
                 if (mc.level.getBlockState(pos.atY(playerY - 1)).getBlock() == Blocks.OBSIDIAN) {
-                    double distSq = playerPos.getCenter().distanceToSqr(pos.getX(), playerY, pos.getZ());
+                    double distSq = Vec3.atCenterOf(playerPos).distanceToSqr(pos.getX(), playerY, pos.getZ());
                     if (distSq <= 5 * 5 && distSq < nearestDistSq) {
                         nearestDistSq = distSq;
                         nearest = pos;

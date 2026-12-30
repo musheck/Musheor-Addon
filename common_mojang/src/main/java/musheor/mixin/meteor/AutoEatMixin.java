@@ -82,7 +82,7 @@ public abstract class AutoEatMixin extends Module {
             return;
         }
 
-        if (mc.screen != null) {
+        if (mc.gui.screen() != null) {
             eating = true;
             musheor$eatThroughScreen();
             ci.cancel();

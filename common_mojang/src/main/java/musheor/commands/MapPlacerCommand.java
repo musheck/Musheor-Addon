@@ -16,7 +16,7 @@ import meteordevelopment.orbit.EventPriority;
 import musheor.modules.automation.MapPlacer;
 import musheor.modules.features.CoordHider;
 import musheor.utils.internal.MapCanvas;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import java.util.List;
@@ -40,7 +40,7 @@ public class MapPlacerCommand extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.executes(this::status);
 
         builder.then(literal("origin")
@@ -81,7 +81,7 @@ public class MapPlacerCommand extends Command {
 
     // ── status / usage ────────────────────────────────────────────────────────
 
-    private int status(CommandContext<SharedSuggestionProvider> context) {
+    private int status(CommandContext<ClientSuggestionProvider> context) {
         if (!canvas.isDefined()) {
             info("No canvas set. Look at the mapart's §b0,0§r frame and run:");
             info("  §b1. .mp origin topleft§r §7(or bottomleft) — anchors the grid and shows the preview");
@@ -205,7 +205,7 @@ public class MapPlacerCommand extends Command {
 
     // ── size / base ───────────────────────────────────────────────────────────
 
-    private int size(CommandContext<SharedSuggestionProvider> context) {
+    private int size(CommandContext<ClientSuggestionProvider> context) {
         int width = IntegerArgumentType.getInteger(context, "width");
         int height = IntegerArgumentType.getInteger(context, "height");
 
@@ -223,7 +223,7 @@ public class MapPlacerCommand extends Command {
         return SINGLE_SUCCESS;
     }
 
-    private int base(CommandContext<SharedSuggestionProvider> context) {
+    private int base(CommandContext<ClientSuggestionProvider> context) {
         int base = IntegerArgumentType.getInteger(context, "base");
         canvas.setIndexBase(base);
         canvas.assignMaps();
@@ -233,7 +233,7 @@ public class MapPlacerCommand extends Command {
 
     // ── scan / list ───────────────────────────────────────────────────────────
 
-    private int scan(CommandContext<SharedSuggestionProvider> context) {
+    private int scan(CommandContext<ClientSuggestionProvider> context) {
         if (!requireCanvas()) return SINGLE_SUCCESS;
 
         int before = canvas.cellCount();
@@ -249,7 +249,7 @@ public class MapPlacerCommand extends Command {
      * Prints the canvas as a grid, one character per cell, so the whole mapart's readiness fits in a few
      * chat lines — which a cell-by-cell list of a 16x16 mapart very much does not.
      */
-    private int list(CommandContext<SharedSuggestionProvider> context) {
+    private int list(CommandContext<ClientSuggestionProvider> context) {
         if (!requireCanvas()) return SINGLE_SUCCESS;
 
         canvas.refresh();
@@ -301,7 +301,7 @@ public class MapPlacerCommand extends Command {
 
     // ── run control ───────────────────────────────────────────────────────────
 
-    private int place(CommandContext<SharedSuggestionProvider> context) {
+    private int place(CommandContext<ClientSuggestionProvider> context) {
         if (!requireCanvas()) return SINGLE_SUCCESS;
 
         MapPlacer.setPaused(false);
@@ -311,13 +311,13 @@ public class MapPlacerCommand extends Command {
         return SINGLE_SUCCESS;
     }
 
-    private int pause(CommandContext<SharedSuggestionProvider> context) {
+    private int pause(CommandContext<ClientSuggestionProvider> context) {
         MapPlacer.setPaused(true);
         info("Paused. §7The preview stays up — .mp resume carries on where it left off.");
         return SINGLE_SUCCESS;
     }
 
-    private int resume(CommandContext<SharedSuggestionProvider> context) {
+    private int resume(CommandContext<ClientSuggestionProvider> context) {
         if (!requireCanvas()) return SINGLE_SUCCESS;
 
         MapPlacer.setPaused(false);
@@ -327,14 +327,14 @@ public class MapPlacerCommand extends Command {
         return SINGLE_SUCCESS;
     }
 
-    private int stop(CommandContext<SharedSuggestionProvider> context) {
+    private int stop(CommandContext<ClientSuggestionProvider> context) {
         MapPlacer module = MapPlacer.get();
         if (module.isActive()) module.toggle();
         info("Stopped — preview off. §7The canvas is kept, so .mp place picks it straight back up.");
         return SINGLE_SUCCESS;
     }
 
-    private int clear(CommandContext<SharedSuggestionProvider> context) {
+    private int clear(CommandContext<ClientSuggestionProvider> context) {
         disarm();
         MapPlacer module = MapPlacer.get();
         if (module.isActive()) module.toggle();
@@ -353,7 +353,7 @@ public class MapPlacerCommand extends Command {
      * Naming conventions are the one part of this the user cannot see into — it is their mapart artist's
      * convention, not ours — so this is the escape hatch for "why is that one red".
      */
-    private int name(CommandContext<SharedSuggestionProvider> context) {
+    private int name(CommandContext<ClientSuggestionProvider> context) {
         String name = StringArgumentType.getString(context, "name");
         info("§7%s §8-> §r%s", name, canvas.describeName(name));
         return SINGLE_SUCCESS;

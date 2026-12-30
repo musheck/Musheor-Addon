@@ -8,7 +8,7 @@ import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import musheor.modules.automation.ReKit;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import java.util.List;
 
 public class KitCommand extends Command {
@@ -17,7 +17,7 @@ public class KitCommand extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         // .kit create <name> — snapshot current inventory to a named kit file
         builder.then(literal("create")
             .then(argument("name", StringArgumentType.word())

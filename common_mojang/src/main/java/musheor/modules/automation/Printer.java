@@ -9,6 +9,8 @@
 
 package musheor.modules.automation;
 
+import musheor.utils.Strippables;
+import net.minecraft.tags.ItemTags;
 import it.unimi.dsi.fastutil.Pair;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -31,7 +33,6 @@ import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
 import musheor.compat.LitematicaHelper;
 import musheor.compat.VersionHelper;
-import musheor.mixin.AxeItemAccessor;
 import musheor.musheor;
 import musheor.utils.manager.InventoryManager;
 import musheor.utils.manager.RotationManager;
@@ -39,18 +40,15 @@ import musheor.utils.internal.HighwayState;
 import musheor.utils.internal.PlacementEngine;
 import musheor.utils.internal.PathingHelper;
 import musheor.utils.internal.StateInteraction;
-import net.minecraft.block.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundOpenSignEditorPacket;
-import net.minecraft.network.protocol.game.ServerboundSignUpdatePacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -64,7 +62,6 @@ import net.minecraft.world.level.block.CeilingHangingSignBlock;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
-import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.RedstoneTorchBlock;
 import net.minecraft.world.level.block.RedstoneWallTorchBlock;
 import net.minecraft.world.level.block.SignBlock;
@@ -198,46 +195,10 @@ public class Printer extends Module {
     // Cached per BlockState — BlockState objects are singletons so identity equality is correct.
     private final Map<BlockState, PlacementStrategy> strategyCache = new HashMap<>();
 
-    // Reflection handle for Block.getPlacedState(ItemPlacementContext) — cached once, looked up by
-    // signature so the name is resilient to Yarn remapping differences across MC versions.
-    private static java.lang.reflect.Method GET_PLACED_STATE_METHOD = null;
-
     private static BlockState invokeGetPlacedState(Block block, BlockPlaceContext ctx) {
+        // Some blocks throw for contexts that could never happen in vanilla; treat that as "no state".
         try {
-            if (GET_PLACED_STATE_METHOD == null) {
-                // getMethods() returns all public methods declared by Block and inherited from its
-                // parents — critically, this includes methods declared on Block itself, which
-                // AbstractBlock.class.getMethods() would NOT return (it only covers AbstractBlock
-                // and its parents, not its subclasses).
-                for (java.lang.reflect.Method m : Block.class.getMethods()) {
-                    if (m.getParameterCount() == 1
-                            && BlockState.class.isAssignableFrom(m.getReturnType())
-                            && m.getParameterTypes()[0].isAssignableFrom(BlockPlaceContext.class)) {
-                        GET_PLACED_STATE_METHOD = m;
-                        break;
-                    }
-                }
-                // Fallback: walk the hierarchy via getDeclaredMethods to catch protected declarations.
-                if (GET_PLACED_STATE_METHOD == null) {
-                    Class<?> clazz = Block.class;
-                    outer:
-                    while (clazz != null && clazz != Object.class) {
-                        for (java.lang.reflect.Method m : clazz.getDeclaredMethods()) {
-                            if (m.getParameterCount() == 1
-                                    && BlockState.class.isAssignableFrom(m.getReturnType())
-                                    && m.getParameterTypes()[0].isAssignableFrom(BlockPlaceContext.class)) {
-                                m.setAccessible(true);
-                                GET_PLACED_STATE_METHOD = m;
-                                break outer;
-                            }
-                        }
-                        clazz = clazz.getSuperclass();
-                    }
-                }
-            }
-            // invoke() dispatches polymorphically — a FurnaceBlock override is called even when the
-            // Method object was resolved at the Block level.
-            return GET_PLACED_STATE_METHOD != null ? (BlockState) GET_PLACED_STATE_METHOD.invoke(block, ctx) : null;
+            return block.getStateForPlacement(ctx);
         } catch (Exception e) {
             return null;
         }
@@ -525,7 +486,7 @@ public class Printer extends Module {
     }
 
     private void addPosition(BlockPos pos, BlockState targetState) {
-        long chunkKey = ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
+        long chunkKey = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
         chunkPositions.computeIfAbsent(chunkKey, k -> new HashMap<>()).put(pos, targetState);
     }
 
@@ -783,9 +744,9 @@ public class Printer extends Module {
             ChunkPos playerChunk = mc.player.chunkPosition();
             int chunkRange = pathfindRange.get();
 
-            for (int cx = playerChunk.x - chunkRange; cx <= playerChunk.x + chunkRange; cx++) {
-                for (int cz = playerChunk.z - chunkRange; cz <= playerChunk.z + chunkRange; cz++) {
-                    long key = ChunkPos.asLong(cx, cz);
+            for (int cx = playerChunk.x() - chunkRange; cx <= playerChunk.x() + chunkRange; cx++) {
+                for (int cz = playerChunk.z() - chunkRange; cz <= playerChunk.z() + chunkRange; cz++) {
+                    long key = ChunkPos.pack(cx, cz);
                     Map<BlockPos, BlockState> posMap = chunkPositions.get(key);
 
                     if (posMap == null || posMap.isEmpty()) continue;
@@ -974,7 +935,7 @@ public class Printer extends Module {
                         if (currentStack.isEmpty()) continue;
                         if (currentStack.getItem() == neededItem) {
                             amountTaken += currentStack.getCount();
-                            mc.gameMode.handleInventoryMouseClick(handler.containerId, i, 0, ClickType.QUICK_MOVE, mc.player);
+                            mc.gameMode.handleContainerInput(handler.containerId, i, 0, ContainerInput.QUICK_MOVE, mc.player);
                         }
                         if (amountTaken >= amount || countEmptySlots() <= 0 || !canClickSlot()) break;
                     }
@@ -1389,7 +1350,7 @@ public class Printer extends Module {
     }
 
     private BlockState getCurrentTargetState(BlockPos pos) {
-        long chunkKey = ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
+        long chunkKey = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
         Map<BlockPos, BlockState> posMap = chunkPositions.get(chunkKey);
 
         if (posMap == null) return null;
@@ -1705,7 +1666,7 @@ public class Printer extends Module {
         // Sneaking makes the server skip onUse entirely and run the held item instead — we would be
         // placing a block against the face we meant to click. A screen open means our clicks are going
         // somewhere else anyway (restocking has one open while it drains a shulker).
-        if (mc.player.isShiftKeyDown() || mc.screen != null) return;
+        if (mc.player.isShiftKeyDown() || mc.gui.screen() != null) return;
 
         // A long build would otherwise accumulate one bookkeeping entry per block ever clicked. Positions
         // we have walked away from can never come up again this pass, so drop them; the blacklist is kept,
@@ -1833,7 +1794,7 @@ public class Printer extends Module {
     private static Block unstrippedOf(Block stripped) {
         if (unstrippedBlocks == null) {
             Map<Block, Block> inverse = new HashMap<>();
-            AxeItemAccessor.getStrippedBlocks().forEach((log, strippedLog) -> inverse.put(strippedLog, log));
+            Strippables.get().forEach((log, strippedLog) -> inverse.put(strippedLog, log));
             unstrippedBlocks = inverse;
         }
         return unstrippedBlocks.get(stripped);
@@ -1883,7 +1844,7 @@ public class Printer extends Module {
         if (mc.getConnection() == null || !LitematicaHelper.isLoaded()) return false;
         String[] lines = LitematicaHelper.get().getSignText(pos);
         if (lines == null) return false;
-        mc.getConnection().send(new ServerboundSignUpdatePacket(pos, front, lines[0], lines[1], lines[2], lines[3]));
+        VersionHelper.get().sendSignUpdate(pos, front, lines);
         return true;
     }
 
@@ -1891,11 +1852,11 @@ public class Printer extends Module {
     @EventHandler
     private void onPacketReceive(PacketEvent.Receive event) {
         if (!(event.packet instanceof ClientboundOpenSignEditorPacket packet)) return;
-        PlacedSign sign = placedSigns.remove(packet.getPos());
+        PlacedSign sign = placedSigns.remove(VersionHelper.get().signPos(packet));
         if (sign == null) return;
 
         event.cancel();
-        if (!sign.textSent) mc.execute(() -> sendSignText(packet.getPos(), packet.isFrontText()));
+        if (!sign.textSent) mc.execute(() -> sendSignText(VersionHelper.get().signPos(packet), VersionHelper.get().signIsFront(packet)));
     }
 
     // ---------------------------------------------------------------------------
@@ -1996,7 +1957,7 @@ public class Printer extends Module {
     }
 
     private FindItemResult findAxe() {
-        return InvUtils.find(stack -> stack.getItem() instanceof AxeItem);
+        return InvUtils.find(stack -> stack.is(ItemTags.AXES));
     }
 
     /**
@@ -2004,7 +1965,7 @@ public class Printer extends Module {
      * the placement batch later in the tick finds the hand where it left it.
      */
     private void withAxe(Runnable action) {
-        if (mc.player.getMainHandItem().getItem() instanceof AxeItem) {
+        if (mc.player.getMainHandItem().is(ItemTags.AXES)) {
             action.run();
             return;
         }
@@ -2150,7 +2111,7 @@ public class Printer extends Module {
             BlockPos attach = hanging ? pos.above() : pos.below();
             return !mc.level.getBlockState(attach).isAir();
         }
-        if (targetState.getBlock() instanceof RedStoneWireBlock)
+        if (targetState.is(Blocks.REDSTONE_WIRE))
             return !mc.level.getBlockState(pos.below()).isAir();
         if (gravityCheck.get() && targetState.getBlock() instanceof FallingBlock)
             return !mc.level.getBlockState(pos.below()).isAir();
@@ -2159,7 +2120,7 @@ public class Printer extends Module {
 
     private ChunkPos getChunkInRing(ChunkPos center, int radius, int index) {
         if (radius == 0) return center;
-        int cx = center.x, cz = center.z;
+        int cx = center.x(), cz = center.z();
         if (index < 2 * radius + 1)
             return new ChunkPos(cx - radius + index, cz - radius);
         index -= 2 * radius + 1;
@@ -2174,7 +2135,7 @@ public class Printer extends Module {
 
     private BlockPos scanChunkForCandidate(ChunkPos chunk) {
         if (mc.level == null || mc.player == null) return null;
-        if (!mc.level.hasChunk(chunk.x, chunk.z)) return null;
+        if (!mc.level.hasChunk(chunk.x(), chunk.z())) return null;
 
         int minX = chunk.getMinBlockX(), minZ = chunk.getMinBlockZ();
         int maxX = chunk.getMaxBlockX(),   maxZ = chunk.getMaxBlockZ();

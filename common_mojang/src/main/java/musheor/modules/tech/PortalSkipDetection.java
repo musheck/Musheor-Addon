@@ -98,10 +98,10 @@ public class PortalSkipDetection extends Module {
                 for (int dx = -r; dx <= r; dx++) {
                     for (int dz = -r; dz <= r; dz++) {
                         if (dx * dx + dz * dz <= r * r) {
-                            ChunkPos chunk = new ChunkPos(center.x + dx, center.z + dz);
-                            long chunkKey = chunk.toLong();
+                            ChunkPos chunk = new ChunkPos(center.x() + dx, center.z() + dz);
+                            long chunkKey = chunk.pack();
 
-                            if (!scannedChunks.contains(chunkKey) && world.hasChunk(chunk.x, chunk.z)) {
+                            if (!scannedChunks.contains(chunkKey) && world.hasChunk(chunk.x(), chunk.z())) {
                                 newChunks.add(chunk);
                                 scannedChunks.add(chunkKey);
                             }

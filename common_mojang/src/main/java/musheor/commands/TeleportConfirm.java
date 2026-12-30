@@ -2,9 +2,8 @@
 
 package musheor.commands;
 
-import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.network.packet.c2s.play.*;
-import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import musheor.compat.VersionHelper;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
 import meteordevelopment.meteorclient.commands.Command;
@@ -18,11 +17,11 @@ public class TeleportConfirm extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(Command.argument("id", IntegerArgumentType.integer()).executes(context -> {
             Integer id = context.getArgument("id", Integer.class);
             info("teleporting with " + id);
-            mc.player.connection.send(new ServerboundAcceptTeleportationPacket(id));
+            VersionHelper.get().sendTeleportConfirm(id);
             mc.player.connection.send(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, 0, mc.player.getYRot(), mc.player.getXRot()));
             return Command.SINGLE_SUCCESS;
         }));

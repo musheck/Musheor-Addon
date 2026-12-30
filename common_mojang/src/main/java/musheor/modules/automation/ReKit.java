@@ -23,7 +23,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -134,7 +134,7 @@ public class ReKit extends Module {
             if (pressed && !rekitKeyWasPressed) {
                 rekitKeyWasPressed = true;
                 AbstractContainerMenu handler = null;
-                if (mc.screen instanceof AbstractContainerScreen<?>) {
+                if (mc.gui.screen() instanceof AbstractContainerScreen<?>) {
                     AbstractContainerMenu current = mc.player.containerMenu;
                     if (current != null && current != mc.player.inventoryMenu) handler = current;
                 }
@@ -248,12 +248,12 @@ public class ReKit extends Module {
         for (MoveOp op : plan) {
             if (!RateController.canClickSlot()) return;
             if (op.to() == -1) {
-                mc.gameMode.handleInventoryMouseClick(syncId, op.from(), 0, ClickType.QUICK_MOVE, mc.player);
+                mc.gameMode.handleContainerInput(syncId, op.from(), 0, ContainerInput.QUICK_MOVE, mc.player);
             } else {
-                mc.gameMode.handleInventoryMouseClick(syncId, op.from(), 0, ClickType.PICKUP, mc.player);
-                mc.gameMode.handleInventoryMouseClick(syncId, op.to(),   0, ClickType.PICKUP, mc.player);
+                mc.gameMode.handleContainerInput(syncId, op.from(), 0, ContainerInput.PICKUP, mc.player);
+                mc.gameMode.handleContainerInput(syncId, op.to(),   0, ContainerInput.PICKUP, mc.player);
                 if (op.returnTo() != -1) {
-                    mc.gameMode.handleInventoryMouseClick(syncId, op.returnTo(), 0, ClickType.PICKUP, mc.player);
+                    mc.gameMode.handleContainerInput(syncId, op.returnTo(), 0, ContainerInput.PICKUP, mc.player);
                 }
             }
         }

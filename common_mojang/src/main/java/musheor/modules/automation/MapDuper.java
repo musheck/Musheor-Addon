@@ -2,6 +2,7 @@
 
 package musheor.modules.automation;
 
+import net.minecraft.world.item.ItemStackTemplate;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.IntSetting;
@@ -14,7 +15,7 @@ import musheor.utils.internal.RateController;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CartographyTableMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -266,7 +267,7 @@ public class MapDuper extends Module {
             int free = freeSlots(handler) > EXTRACT_RESERVE ? freeSlot(handler) : -1;
 
             if (free >= 0) {
-                click(handler, free, 0, ClickType.PICKUP);
+                click(handler, free, 0, ContainerInput.PICKUP);
                 return true;
             }
 
@@ -279,7 +280,7 @@ public class MapDuper extends Module {
                 pitchSet = true;
                 return true;
             }
-            click(handler, OUTSIDE_SLOT, 0, ClickType.PICKUP);
+            click(handler, OUTSIDE_SLOT, 0, ContainerInput.PICKUP);
             return true;
         }
 
@@ -290,7 +291,7 @@ public class MapDuper extends Module {
             return true;
         }
 
-        click(handler, sourceSlot, 1, ClickType.PICKUP);
+        click(handler, sourceSlot, 1, ContainerInput.PICKUP);
         return true;
     }
 
@@ -309,7 +310,7 @@ public class MapDuper extends Module {
         }
 
         if (handler.getSlot(CartographyTableMenu.RESULT_SLOT).hasItem()) {
-            click(handler, CartographyTableMenu.RESULT_SLOT, 0, ClickType.QUICK_MOVE);
+            click(handler, CartographyTableMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE);
             if (awaitingResult) {
                 awaitingResult = false;
                 if (--roundsLeft <= 0) advance(id);
@@ -330,7 +331,7 @@ public class MapDuper extends Module {
             advance(id);
             return true;
         }
-        click(handler, slot, 0, ClickType.QUICK_MOVE);
+        click(handler, slot, 0, ContainerInput.QUICK_MOVE);
         awaitingResult = true;
         return true;
     }
@@ -350,7 +351,7 @@ public class MapDuper extends Module {
             fail("Out of empty maps");
             return true;
         }
-        click(handler, empty, 0, ClickType.QUICK_MOVE);
+        click(handler, empty, 0, ContainerInput.QUICK_MOVE);
         return true;
     }
 
@@ -383,13 +384,13 @@ public class MapDuper extends Module {
             if (cursor.getCount() > 1) {
                 int free = freeSlot(handler);
                 if (free >= 0) {
-                    click(handler, free, 1, ClickType.PICKUP);
+                    click(handler, free, 1, ContainerInput.PICKUP);
                     return true;
                 }
             }
 
             if (pendingBundle >= 0 && bundleAccepts(handler, pendingBundle)) {
-                click(handler, pendingBundle, 0, ClickType.PICKUP);
+                click(handler, pendingBundle, 0, ContainerInput.PICKUP);
                 pendingBundle = -1;
                 return true;
             }
@@ -411,7 +412,7 @@ public class MapDuper extends Module {
             if (destination < 0) continue; // nothing will take it; leave it loose
 
             pendingBundle = destination;
-            click(handler, slot, 0, ClickType.PICKUP);
+            click(handler, slot, 0, ContainerInput.PICKUP);
             return true;
         }
 
@@ -450,12 +451,12 @@ public class MapDuper extends Module {
         if (handler.getCarried().isEmpty()) return false;
         int free = freeSlot(handler);
         if (free < 0) return false;
-        click(handler, free, 0, ClickType.PICKUP);
+        click(handler, free, 0, ContainerInput.PICKUP);
         return true;
     }
 
-    private void click(AbstractContainerMenu handler, int slot, int button, ClickType action) {
-        mc.gameMode.handleInventoryMouseClick(handler.containerId, slot, button, action, mc.player);
+    private void click(AbstractContainerMenu handler, int slot, int button, ContainerInput action) {
+        mc.gameMode.handleContainerInput(handler.containerId, slot, button, action, mc.player);
     }
 
     private boolean fail(String reason) {
@@ -527,14 +528,14 @@ public class MapDuper extends Module {
         BundleContents contents = contents(handler, slot);
         if (contents == null) return 0;
         int count = 0;
-        for (ItemStack inner : contents.items()) if (mapId(inner) != null) count += inner.getCount();
+        for (ItemStack inner : contents.items().stream().map(ItemStackTemplate::create).toList()) if (mapId(inner) != null) count += inner.getCount();
         return count;
     }
 
     private boolean holdsOnlyMaps(AbstractContainerMenu handler, int slot) {
         BundleContents contents = contents(handler, slot);
         if (contents == null || contents.isEmpty()) return true;
-        for (ItemStack inner : contents.items()) if (mapId(inner) == null) return false;
+        for (ItemStack inner : contents.items().stream().map(ItemStackTemplate::create).toList()) if (mapId(inner) == null) return false;
         return true;
     }
 
@@ -546,7 +547,7 @@ public class MapDuper extends Module {
         if (!isBundle(handler, sourceSlot)) return false;
         BundleContents contents = contents(handler, sourceSlot);
         if (contents == null) return false;
-        for (ItemStack inner : contents.items()) {
+        for (ItemStack inner : contents.items().stream().map(ItemStackTemplate::create).toList()) {
             MapId id = mapId(inner);
             if (id != null && !completed.contains(id)) return true;
         }
@@ -565,7 +566,7 @@ public class MapDuper extends Module {
         if (sourceSlot < 0) return ids;
         BundleContents contents = contents(handler, sourceSlot);
         if (contents == null) return ids;
-        for (ItemStack inner : contents.items()) {
+        for (ItemStack inner : contents.items().stream().map(ItemStackTemplate::create).toList()) {
             MapId id = mapId(inner);
             if (id != null) ids.add(id);
         }

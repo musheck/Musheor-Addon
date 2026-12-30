@@ -2,6 +2,7 @@
 
 package musheor.modules.hud;
 
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.hud.HudElement;
 import meteordevelopment.meteorclient.systems.hud.HudElementInfo;
@@ -148,7 +149,7 @@ public class DubCounter extends HudElement {
     }
 
     private static boolean isChestType(BlockEntityType<?> type) {
-        return type == BlockEntityType.CHEST || type == BlockEntityType.TRAPPED_CHEST;
+        return type == BlockEntityTypes.CHEST || type == BlockEntityTypes.TRAPPED_CHEST;
     }
 
     @Override

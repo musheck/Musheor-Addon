@@ -16,7 +16,7 @@ import meteordevelopment.orbit.EventPriority;
 import meteordevelopment.meteorclient.systems.Systems;
 import musheor.compat.VersionHelper;
 import musheor.utils.system.MusheorSystem;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -52,7 +52,7 @@ public class RestockConfig extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         // .rc (no args) - exit auto mode
         builder.executes(this::executeExitAuto);
 
@@ -88,7 +88,7 @@ public class RestockConfig extends Command {
 
     // ==================== COMMAND EXECUTORS ====================
 
-    private int executeExitAuto(CommandContext<SharedSuggestionProvider> context) {
+    private int executeExitAuto(CommandContext<ClientSuggestionProvider> context) {
         if (!autoMode) {
             info("Usage: .rc auto | add <item> | remove <item> | list | clear");
             return SINGLE_SUCCESS;
@@ -106,7 +106,7 @@ public class RestockConfig extends Command {
         return SINGLE_SUCCESS;
     }
 
-    private int executeAddAuto(CommandContext<SharedSuggestionProvider> context) {
+    private int executeAddAuto(CommandContext<ClientSuggestionProvider> context) {
         autoMode = true;
         autoLastInteractedPos = null;
         autoScanTicksRemaining = -1;
@@ -122,8 +122,8 @@ public class RestockConfig extends Command {
         return SINGLE_SUCCESS;
     }
 
-    private int executeAdd(CommandContext<SharedSuggestionProvider> context) {
-        Item item = ItemArgument.getItem(context, "item").getItem();
+    private int executeAdd(CommandContext<ClientSuggestionProvider> context) {
+        Item item = ItemArgument.getItem(context, "item").item().value();
         if (item == null || item == Items.AIR) {
             error("Invalid item: %s", item);
             return SINGLE_SUCCESS;
@@ -144,7 +144,7 @@ public class RestockConfig extends Command {
         return SINGLE_SUCCESS;
     }
 
-    private int executeClear(CommandContext<SharedSuggestionProvider> context) {
+    private int executeClear(CommandContext<ClientSuggestionProvider> context) {
         int totalContainers = restockingContainers.values().stream()
             .mapToInt(List::size)
             .sum();
@@ -156,7 +156,7 @@ public class RestockConfig extends Command {
         return SINGLE_SUCCESS;
     }
 
-    private int executeList(CommandContext<SharedSuggestionProvider> context) {
+    private int executeList(CommandContext<ClientSuggestionProvider> context) {
         if (restockingContainers.isEmpty()) {
             info("No restocking containers configured");
             return SINGLE_SUCCESS;
@@ -176,8 +176,8 @@ public class RestockConfig extends Command {
         return SINGLE_SUCCESS;
     }
 
-    private int executeRemove(CommandContext<SharedSuggestionProvider> context) {
-        Item item = ItemArgument.getItem(context, "item").getItem();
+    private int executeRemove(CommandContext<ClientSuggestionProvider> context) {
+        Item item = ItemArgument.getItem(context, "item").item().value();
         if (item == null || item == Items.AIR) {
             error("Invalid item: %s", item);
             return SINGLE_SUCCESS;

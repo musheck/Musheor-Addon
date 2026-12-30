@@ -2,6 +2,7 @@
 
 package musheor.modules.automation;
 
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import meteordevelopment.meteorclient.events.entity.EntityAddedEvent;
 import meteordevelopment.meteorclient.events.entity.EntityRemovedEvent;
 import meteordevelopment.meteorclient.events.world.ChunkDataEvent;
@@ -202,7 +203,7 @@ public class Dispatcher extends Module {
     private final Setting<List<BlockEntityType<?>>> singleContainerType = sgStashes.add(new StorageBlockListSetting.Builder()
         .name("instant-hit-list")
         .description("List of container blocks to track or search for, when a single one is found it will alert")
-        .defaultValue(BlockEntityType.SHULKER_BOX)
+        .defaultValue(BlockEntityTypes.SHULKER_BOX)
         .visible(stashAlerts::get)
         .build()
     );
@@ -335,7 +336,7 @@ public class Dispatcher extends Module {
         if (Math.abs(playerPos.x) < minimumDistance.get() || Math.abs(playerPos.z) < minimumDistance.get()) return;
 
         LevelChunk chunk = event.chunk();
-        long chunkKey = ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z);
+        long chunkKey = ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z());
 
         if (!scannedChunks.add(chunkKey)) return;
 
@@ -456,8 +457,8 @@ public class Dispatcher extends Module {
         Vec3 playerPos = VersionHelper.get().getPlayerPos();
         if (Math.abs(playerPos.x) < minimumDistance.get() || Math.abs(playerPos.z) < minimumDistance.get()) return;
 
-        LevelChunk chunk = mc.level.getChunk(chunkPos.x, chunkPos.z);
-        MusheorSystem.debug("[DEBUG] Scanning chunk " + chunkPos.x + ", " + chunkPos.z + " - block entities: " + chunk.getBlockEntities().size());
+        LevelChunk chunk = mc.level.getChunk(chunkPos.x(), chunkPos.z());
+        MusheorSystem.debug("[DEBUG] Scanning chunk " + chunkPos.x() + ", " + chunkPos.z() + " - block entities: " + chunk.getBlockEntities().size());
 
         // --- Container scanning ---
         Map<BlockEntityType<?>, Integer> foundContainers = new HashMap<>();

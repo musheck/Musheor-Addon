@@ -9,7 +9,7 @@
 
 package musheor.utils.manager;
 
-import meteordevelopment.meteorclient.mixin.ContainerComponentAccessor;
+import net.minecraft.world.item.component.ItemContainerContents;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
@@ -29,7 +29,6 @@ import musheor.utils.RestockType;
 import musheor.utils.internal.EchestSlotConfig;
 import musheor.utils.internal.HighwayState;
 import musheor.utils.internal.PlacementEngine;
-import net.minecraft.block.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
@@ -38,8 +37,6 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.item.*;
-import net.minecraft.network.packet.c2s.play.*;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
@@ -49,7 +46,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -445,9 +442,9 @@ public class InventoryManager extends Module {
         int currentSlot = mc.player.getInventory().selected;
         if (slot == currentSlot) return false;
         int screenSlot = convertToScreenSlot(slot);
-        mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId,
+        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId,
             screenSlot, currentSlot,
-            ClickType.SWAP, mc.player
+            ContainerInput.SWAP, mc.player
         );
         debug("Swapped slot %d to selected in screen %s with ID: %d", slot, mc.player.containerMenu.toString(), mc.player.containerMenu.containerId);
         return true;
@@ -500,11 +497,11 @@ public class InventoryManager extends Module {
     public static void dropItem(int slot, boolean entireStack) {
         if (mc.player == null || mc.getConnection() == null) return;
 
-        mc.gameMode.handleInventoryMouseClick(
+        mc.gameMode.handleContainerInput(
             mc.player.containerMenu.containerId,
             convertToScreenSlot(slot),
             entireStack ? 1 : 0,
-            ClickType.THROW,
+            ContainerInput.THROW,
             mc.player
         );
     }
@@ -683,16 +680,8 @@ public class InventoryManager extends Module {
         DataComponentMap components = shulker.getComponents();
 
         if (components.has(DataComponents.CONTAINER)) {
-            ContainerComponentAccessor container = ((ContainerComponentAccessor) (Object) components.get(DataComponents.CONTAINER));
-            if (container != null) {
-                // Iterate over each stack in the container
-                for (ItemStack stack : VersionHelper.get().getStacks(container)) {
-                    if (!stack.isEmpty()) {
-                        return false; // If any stack is not empty, return false
-                    }
-                }
-            }
-            return true; // If all stacks are empty, return true
+            ItemContainerContents container = components.get(DataComponents.CONTAINER);
+            return container == null || container.nonEmptyItemCopyStream().findAny().isEmpty();
         }
         return false; // If no container component is present, it's not a valid shulker box
     }
@@ -1102,7 +1091,7 @@ public class InventoryManager extends Module {
         ItemStack stack = handler.getSlot(slot).getItem();
         if (!shouldSteal(type, stack)) return false;
 
-        String stolen = stack.getItem().getName().getString();
+        String stolen = stack.getItem().getDefaultInstance().getItemName().getString();
         InvUtils.shiftClick().slotId(slot);
 
         if ((type == RestockType.PICKAXE_NON_SILK || type == RestockType.PICKAXE_SILK) && getStoreBrokenPickaxes()) {
@@ -1297,7 +1286,7 @@ public class InventoryManager extends Module {
         ItemStack stack = handler.getSlot(slot).getItem();
         if (!shulkerMatches(type, stack)) return false;
 
-        String stolen = stack.getItem().getName().getString();
+        String stolen = stack.getItem().getDefaultInstance().getItemName().getString();
         InvUtils.shiftClick().slotId(slot);
         debug("Grabbing shulker {%s} from echest slot [%s]", stolen, slot);
         return true;
@@ -1340,7 +1329,7 @@ public class InventoryManager extends Module {
         if (currentlyEchestFarming || getIsEchestFarming() || currentlyRestocking) return;
         HighwayState state = HighwayState.get();
 
-        if (mc.screen instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu) {
+        if (mc.gui.screen() instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu) {
             mc.player.closeContainer();
             mc.player.connection.send(new ServerboundContainerClosePacket(mc.player.inventoryMenu.containerId));
             return;

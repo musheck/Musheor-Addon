@@ -2,6 +2,7 @@
 
 package musheor.utils.system;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.Systems;
@@ -16,7 +17,6 @@ import musheor.utils.internal.HighwayState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import org.lwjgl.glfw.GLFW;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -135,7 +135,7 @@ public class MusheorSystem extends System<MusheorSystem> {
     public final Setting<Keybind> openEditor = settings.getDefaultGroup().add(new KeybindSetting.Builder()
         .name("open-button-editor-bind")
         .description("Open the hud-button editor.")
-        .defaultValue(Keybind.fromKey(GLFW.GLFW_KEY_RIGHT_CONTROL))
+        .defaultValue(Keybind.fromKey(InputConstants.KEY_RCONTROL))
         .build()
     );
 

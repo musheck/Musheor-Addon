@@ -9,7 +9,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.suggestion.Suggestions;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
@@ -28,14 +28,14 @@ public class Execute extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder
             .then(argument("call", StringArgumentType.greedyString())
                 .suggests(this::suggestMethods)
                 .executes(this::execute));
     }
 
-    private int execute(CommandContext<SharedSuggestionProvider> context) {
+    private int execute(CommandContext<ClientSuggestionProvider> context) {
         String input = StringArgumentType.getString(context, "call");
 
         try {
@@ -144,7 +144,7 @@ public class Execute extends Command {
         }
     }
 
-    private CompletableFuture<Suggestions> suggestMethods(CommandContext<SharedSuggestionProvider> context, SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> suggestMethods(CommandContext<ClientSuggestionProvider> context, SuggestionsBuilder builder) {
         String input = builder.getRemaining();
 
         if (!input.contains(".")) {

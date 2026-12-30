@@ -2,6 +2,7 @@
 
 package musheor.mixin;
 
+import net.minecraft.world.entity.EntityTypes;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import musheor.modules.features.MoreTags;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinProjectileEntity {
     @Inject(method = "recreateFromPacket", at = @At("TAIL"))
     private void cacheOwnerEntityId(ClientboundAddEntityPacket packet, CallbackInfo ci) {
-        if (((Projectile)(Object)this).getType() != EntityType.ENDER_PEARL) return;
+        if (((Projectile)(Object)this).getType() != EntityTypes.ENDER_PEARL) return;
         int ownerEntityId = packet.getData();
         if (ownerEntityId == 0) return;
         MoreTags module = Modules.get().get(MoreTags.class);

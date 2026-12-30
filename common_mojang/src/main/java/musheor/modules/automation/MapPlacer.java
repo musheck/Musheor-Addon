@@ -30,7 +30,6 @@ import musheor.utils.system.MusheorSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -320,7 +319,7 @@ public class MapPlacer extends Module {
             return;
         }
 
-        if (paused || (pauseOnScreen.get() && mc.screen != null)) {
+        if (paused || (pauseOnScreen.get() && mc.gui.screen() != null)) {
             status = Status.Paused;
             target = null;
             restoreSelectedSlot();
@@ -504,17 +503,13 @@ public class MapPlacer extends Module {
     /**
      * Sends the interact that puts the map into the frame.
      * <p>
-     * Vanilla's rightclick on an entity is INTERACT_AT followed by INTERACT, and both go out here for the
-     * same reason: the server routes INTERACT_AT to {@code Entity#interactAt}, which {@code ItemFrameEntity}
-     * does not override, so INTERACT_AT alone does nothing to a frame — the INTERACT is what fills it. Sending
-     * the pair is what a real click looks like on the wire.
+     * Since 26.1 a right click on an entity is a single ServerboundInteractPacket. Sending it twice would
+     * fill the frame and then rotate the map.
      */
     private void place(ItemFrame frame, MapCanvas.Cell cell) {
         String name = mc.player.getMainHandItem().getHoverName().getString();
 
         VersionHelper.get().interactEntityAt(frame, InteractionHand.MAIN_HAND);
-        mc.gameMode.startPrediction(mc.level, sequence ->
-            ServerboundInteractPacket.createInteractionPacket(frame, mc.player.isShiftKeyDown(), InteractionHand.MAIN_HAND));
 
         cell.markAttempted(tick);
         delay = placementDelay.get();
@@ -560,7 +555,7 @@ public class MapPlacer extends Module {
      */
     @EventHandler
     private void onRender3D(Render3DEvent event) {
-        if (!render.get() || !canvas.isDefined() || mc.player == null || mc.options.hideGui) return;
+        if (!render.get() || !canvas.isDefined() || mc.player == null || mc.gui.hud.isHidden()) return;
 
         Direction facing = canvas.facing();
         double maxDistSq = renderDistance.get() * renderDistance.get();
@@ -598,7 +593,7 @@ public class MapPlacer extends Module {
     @EventHandler
     private void onRender2D(Render2DEvent event) {
         if (!render.get() || labels.get() == LabelMode.None) return;
-        if (!canvas.isDefined() || mc.player == null || mc.options.hideGui) return;
+        if (!canvas.isDefined() || mc.player == null || mc.gui.hud.isHidden()) return;
 
         Direction facing = canvas.facing();
         double maxDistSq = renderDistance.get() * renderDistance.get();
@@ -618,7 +613,7 @@ public class MapPlacer extends Module {
             if (!NametagUtils.to2D(pos, labelScale.get(), labelDistanceScaling.get())) continue;
 
             NametagUtils.begin(pos);
-            textRenderer.begin();
+            textRenderer.begin(event.graphics);
             double width = textRenderer.getWidth(text);
             textRenderer.render(text, -width / 2.0, -textRenderer.getHeight() / 2.0, colorFor(cell));
             textRenderer.end();

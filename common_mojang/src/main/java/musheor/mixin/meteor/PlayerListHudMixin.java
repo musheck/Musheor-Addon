@@ -9,7 +9,7 @@ import musheor.accessor.BetterTabAccessor;
 import musheor.compat.VersionHelper;
 import musheor.utils.system.MusheorSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.scores.Objective;
@@ -79,8 +79,8 @@ public abstract class PlayerListHudMixin implements BetterTabAccessor {
         return ((BetterTabAccessor) betterTab).musheor$getScale().get().floatValue();
     }
 
-    @Inject(method = "render", at = @At("HEAD"))
-    private void musheor$scaleTabList(GuiGraphics context, int scaledWindowWidth, Scoreboard scoreboard, Objective objective, CallbackInfo ci) {
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void musheor$scaleTabList(GuiGraphicsExtractor context, int scaledWindowWidth, Scoreboard scoreboard, Objective objective, CallbackInfo ci) {
         float scale = musheor$scale();
         musheor$scaled = scale != 1f;
         if (musheor$scaled) VersionHelper.get().pushHudScale(context, scale);
@@ -94,14 +94,14 @@ public abstract class PlayerListHudMixin implements BetterTabAccessor {
      * shrinking. Dividing the width it is handed by s cancels exactly, so the list stays centred at any
      * scale without touching the layout maths itself.
      */
-    @ModifyVariable(method = "render", at = @At("HEAD"), ordinal = 0, argsOnly = true)
+    @ModifyVariable(method = "extractRenderState", at = @At("HEAD"), ordinal = 0, argsOnly = true)
     private int musheor$scaleWidth(int scaledWindowWidth) {
         float scale = musheor$scale();
         return scale == 1f ? scaledWindowWidth : Math.round(scaledWindowWidth / scale);
     }
 
-    @Inject(method = "render", at = @At("RETURN"))
-    private void musheor$unscaleTabList(GuiGraphics context, int scaledWindowWidth, Scoreboard scoreboard, Objective objective, CallbackInfo ci) {
+    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    private void musheor$unscaleTabList(GuiGraphicsExtractor context, int scaledWindowWidth, Scoreboard scoreboard, Objective objective, CallbackInfo ci) {
         // Popped off the flag we set at HEAD rather than re-reading the setting: the value can change
         // mid-frame from the GUI, and an unbalanced push would corrupt every HUD element drawn after us.
         if (musheor$scaled) {

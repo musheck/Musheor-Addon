@@ -38,7 +38,7 @@ public class MusheorTab extends Tab {
             add(theme.settings(MusheorSystem.get().getSettings())).expandX();
             if (musheor.compat.VersionHelper.get().supportsHudButtons())
                 add(theme.button("Custom HUD Buttons")).widget().action = () ->
-                    Minecraft.getInstance().setScreen(new CustomButtonManagerScreen(Minecraft.getInstance().screen));
+                    Minecraft.getInstance().gui.setScreen(new CustomButtonManagerScreen(Minecraft.getInstance().gui.screen()));
         }
 
         @Override

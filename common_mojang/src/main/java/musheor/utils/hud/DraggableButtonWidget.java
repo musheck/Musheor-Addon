@@ -5,7 +5,7 @@ package musheor.utils.hud;
 import meteordevelopment.meteorclient.settings.Setting;
 import musheor.compat.VersionHelper;
 import net.minecraft.client.gui.ActiveTextCollector;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Style;
@@ -109,7 +109,7 @@ public class DraggableButtonWidget extends Button {
      * same way a normal button label would be.
      */
     @Override
-    protected void renderDefaultLabel(ActiveTextCollector consumer) {
+    protected void extractDefaultLabel(ActiveTextCollector consumer) {
         net.minecraft.network.chat.Component text;
         if (VersionHelper.get().hasControlDown()) {
             text = net.minecraft.network.chat.Component.literal("✥");
@@ -120,7 +120,7 @@ public class DraggableButtonWidget extends Button {
         text = net.minecraft.network.chat.Component.literal(label.getString())
                 .setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xFF000000 | (textColor & 0xFFFFFF))));
         }
-        renderScrollingStringOverContents(consumer, text, 2);
+        extractScrollingStringOverContents(consumer, text, 2);
     }
 
     /**
@@ -129,9 +129,9 @@ public class DraggableButtonWidget extends Button {
      * context.getHoverListener — we must do the same, then overlay the CTRL-drag tint.
      */
     @Override
-    protected void renderContents(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        renderDefaultSprite(context);
-        renderDefaultLabel(context.textRendererForWidget(this, GuiGraphics.HoveredTextEffects.NONE));
+    protected void extractContents(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        extractDefaultSprite(context);
+        extractDefaultLabel(context.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
         if (VersionHelper.get().hasControlDown()) {
             context.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0x8814BBE5);
         }

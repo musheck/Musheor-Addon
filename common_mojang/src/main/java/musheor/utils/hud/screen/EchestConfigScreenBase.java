@@ -2,9 +2,10 @@
 
 package musheor.utils.hud.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import meteordevelopment.meteorclient.utils.player.EChestMemory;
 import musheor.utils.internal.EchestSlotConfig;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
@@ -76,26 +77,26 @@ public abstract class EchestConfigScreenBase extends Screen {
     }
 
     /**
-     * Applies a click to the slot (if any) under the cursor. {@code button} follows the vanilla
-     * convention: 0 = left (whitelist), 1 = right (blacklist). Returns true if a slot was hit.
+     * Applies a click to the slot (if any) under the cursor. Left click whitelists, right click blacklists;
+     * the numeric button codes differ between 26.2 and 26.3, hence the constants. Returns true if a slot was hit.
      */
     protected boolean handleSlotClick(double mouseX, double mouseY, int button) {
         int slot = slotAt(mouseX, mouseY);
         if (slot == -1) return false;
 
-        if (button == 0) EchestSlotConfig.whitelist(slot);
-        else if (button == 1) EchestSlotConfig.blacklist(slot);
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) EchestSlotConfig.whitelist(slot);
+        else if (button == InputConstants.MOUSE_BUTTON_RIGHT) EchestSlotConfig.blacklist(slot);
         return true;
     }
 
     @Override
-    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, width, height, 0xC0101010);
     }
 
     @Override
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(context, mouseX, mouseY, delta);
 
         int gridW = COLS * SLOT;
         int gridH = ROWS * SLOT;
@@ -105,14 +106,14 @@ public abstract class EchestConfigScreenBase extends Screen {
             gridLeft + gridW + PADDING, gridTop + gridH + PADDING, COLOR_PANEL);
 
         // Title + hint.
-        context.drawCenteredString(font, title, width / 2, gridTop - PADDING - 28, 0xFFFFFFFF);
-        context.drawCenteredString(font,
+        context.centeredText(font, title, width / 2, gridTop - PADDING - 28, 0xFFFFFFFF);
+        context.centeredText(font,
             Component.literal("Left-click = whitelist (green)   |   Right-click = blacklist (red)"),
             width / 2, gridTop - PADDING - 14, 0xFFAAAAAA);
 
         NonNullList<ItemStack> items = contents();
         if (items == null) {
-            context.drawCenteredString(font,
+            context.centeredText(font,
                 Component.literal("unknown inventory"),
                 width / 2, gridTop + gridH + PADDING + 8, 0xFF888888);
         }
@@ -135,8 +136,8 @@ public abstract class EchestConfigScreenBase extends Screen {
             if (items != null) {
                 ItemStack stack = items.get(slot);
                 if (!stack.isEmpty()) {
-                    context.renderItem(stack, x + 1, y + 1);
-                    context.renderItemDecorations(font, stack, x + 1, y + 1);
+                    context.item(stack, x + 1, y + 1);
+                    context.itemDecorations(font, stack, x + 1, y + 1);
                     if (slot == hovered) hoveredStack = stack;
                 }
             }
@@ -153,7 +154,7 @@ public abstract class EchestConfigScreenBase extends Screen {
     public void onClose() {
         // Commit the config through Meteor's module serialization (saved as NBT like settings).
         EchestSlotConfig.save();
-        if (minecraft != null) minecraft.setScreen(parent);
+        if (minecraft != null) minecraft.gui.setScreen(parent);
         else super.onClose();
     }
 

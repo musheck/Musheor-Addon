@@ -2,6 +2,7 @@
 
 package musheor.modules.tech;
 
+import net.minecraft.world.item.ItemStackTemplate;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
@@ -13,7 +14,7 @@ import musheor.utils.internal.RateController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BundleItem;
@@ -101,9 +102,9 @@ public class ContainerTweaks extends Module {
 
             if(!isShulker(stack) && onlyShulkers.get()) continue;
 
-            if (mc.screen == null || !Utils.canUpdate()) break;
+            if (mc.gui.screen() == null || !Utils.canUpdate()) break;
 
-            mc.gameMode.handleInventoryMouseClick(handler.containerId, i, 0, ClickType.QUICK_MOVE, mc.player);
+            mc.gameMode.handleContainerInput(handler.containerId, i, 0, ContainerInput.QUICK_MOVE, mc.player);
         }
     }
 
@@ -134,9 +135,9 @@ public class ContainerTweaks extends Module {
 
                 if (!ItemStack.isSameItemSameComponents(slot.getItem(), target)) continue;
 
-                if (mc.screen == null || !Utils.canUpdate()) break;
+                if (mc.gui.screen() == null || !Utils.canUpdate()) break;
 
-                mc.gameMode.handleInventoryMouseClick(handler.containerId, i, 0, ClickType.QUICK_MOVE, mc.player);
+                mc.gameMode.handleContainerInput(handler.containerId, i, 0, ContainerInput.QUICK_MOVE, mc.player);
             }
         });
     }
@@ -166,9 +167,9 @@ public class ContainerTweaks extends Module {
                 if (!slot.hasItem()) continue;
                 if(!isShulker(slot.getItem()) && onlyShulkers.get()) continue;
 
-                if (mc.screen == null || !Utils.canUpdate()) break;
+                if (mc.gui.screen() == null || !Utils.canUpdate()) break;
 
-                mc.gameMode.handleInventoryMouseClick(handler.containerId, i, 0, ClickType.QUICK_MOVE, mc.player);
+                mc.gameMode.handleContainerInput(handler.containerId, i, 0, ContainerInput.QUICK_MOVE, mc.player);
             }
         });
     }
@@ -199,7 +200,7 @@ public class ContainerTweaks extends Module {
                 int srcEnd   = bundleInPlayerInv ? playerInvStart : handler.slots.size();
 
                 for (Item targetItem : bundleItemList.get()) {
-                    if (mc.screen == null || !Utils.canUpdate()) return;
+                    if (mc.gui.screen() == null || !Utils.canUpdate()) return;
                     if (preventPacketKick()) return;
 
                     int srcSlot = -1;
@@ -212,8 +213,8 @@ public class ContainerTweaks extends Module {
                     }
                     if (srcSlot == -1) continue;
 
-                    mc.gameMode.handleInventoryMouseClick(handler.containerId, srcSlot, 0, ClickType.PICKUP, mc.player);
-                    mc.gameMode.handleInventoryMouseClick(handler.containerId, i, 0, ClickType.PICKUP, mc.player);
+                    mc.gameMode.handleContainerInput(handler.containerId, srcSlot, 0, ContainerInput.PICKUP, mc.player);
+                    mc.gameMode.handleContainerInput(handler.containerId, i, 0, ContainerInput.PICKUP, mc.player);
                 }
             }
         });
@@ -234,7 +235,7 @@ public class ContainerTweaks extends Module {
                 if (contents.isEmpty()) continue;
 
                 int extractCount = 0;
-                for (ItemStack bundled : contents.items()) {
+                for (ItemStack bundled : contents.items().stream().map(ItemStackTemplate::create).toList()) {
                     if (bundleItemList.get().contains(bundled.getItem())) extractCount++;
                 }
                 if (extractCount == 0) continue;
@@ -244,16 +245,16 @@ public class ContainerTweaks extends Module {
                 int dstEnd   = bundleInPlayerInv ? playerInvStart : handler.slots.size();
 
                 for (int k = 0; k < extractCount; k++) {
-                    if (mc.screen == null || !Utils.canUpdate()) return;
+                    if (mc.gui.screen() == null || !Utils.canUpdate()) return;
                     if (preventPacketKick()) return;
                     if (bundleInPlayerInv && countEmptyContainerSlots(handler) == 0) return;
                     if (!bundleInPlayerInv && countEmptySlots() == 0) return;
 
-                    mc.gameMode.handleInventoryMouseClick(handler.containerId, i, 1, ClickType.PICKUP, mc.player);
+                    mc.gameMode.handleContainerInput(handler.containerId, i, 1, ContainerInput.PICKUP, mc.player);
 
                     for (int j = dstStart; j < dstEnd; j++) {
                         if (!handler.getSlot(j).hasItem()) {
-                            mc.gameMode.handleInventoryMouseClick(handler.containerId, j, 0, ClickType.PICKUP, mc.player);
+                            mc.gameMode.handleContainerInput(handler.containerId, j, 0, ContainerInput.PICKUP, mc.player);
                             break;
                         }
                     }

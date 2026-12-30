@@ -2,14 +2,14 @@
 
 package musheor.compat;
 
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundOpenSignEditorPacket;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.brigadier.context.CommandContext;
-import meteordevelopment.meteorclient.mixin.ContainerComponentAccessor;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -20,7 +20,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import java.lang.reflect.Method;
 import java.util.Set;
 import java.util.UUID;
 
@@ -58,6 +57,21 @@ public interface VersionHelper {
     /** Returns true when the CTRL key is held (replaces Screen.hasControlDown()). */
     boolean hasControlDown();
 
+    /** Writes the four lines of a sign without opening the editor. */
+    void sendSignUpdate(BlockPos pos, boolean front, String[] lines);
+
+    BlockPos signPos(ClientboundOpenSignEditorPacket packet);
+
+    boolean signIsFront(ClientboundOpenSignEditorPacket packet);
+
+    /** The prediction sequence number of an outgoing packet, or 0 for packets that carry none. */
+    int sequenceOf(Packet<?> packet);
+
+    void sendTeleportConfirm(int id);
+
+    /** The four lines on the front of a sign. */
+    String[] frontSignLines(SignBlockEntity sign);
+
     /** Returns false on versions where custom HUD buttons are not supported. */
     default boolean supportsHudButtons() { return true; }
 
@@ -71,8 +85,6 @@ public interface VersionHelper {
     void playSoundPlayer(SoundEvent sound);
 
     void playSoundAtBlockCenter(BlockPos pos, SoundEvent sound, SoundSource category, float volume, float pitch);
-
-    NonNullList<ItemStack> getStacks(ContainerComponentAccessor container);
 
     String getName(CommandContext<?> context);
 
@@ -94,33 +106,16 @@ public interface VersionHelper {
     void renderColorRenderer();
 
     /**
-     * Pushes a uniform scale onto the HUD matrix stack. Paired with {@link #popHudScale(GuiGraphics)}.
+     * Pushes a uniform scale onto the HUD matrix stack. Paired with {@link #popHudScale(GuiGraphicsExtractor)}.
      *
      * Needs a per-version implementation because {@code DrawContext.getMatrices()} returns a
      * {@code MatrixStack} on 1.21.4/1.21.5 and a JOML {@code Matrix3x2fStack} on 1.21.8+, which have
      * neither a common supertype nor matching method names (push/pop vs pushMatrix/popMatrix).
      */
-    void pushHudScale(GuiGraphics context, float scale);
+    void pushHudScale(GuiGraphicsExtractor context, float scale);
 
-    /** Pops the transform pushed by {@link #pushHudScale(GuiGraphics, float)}. */
-    void popHudScale(GuiGraphics context);
-
-    /** Returns the camera position in world space. Uses reflection for cross-version compat. */
-    default Vec3 getCameraPos() {
-        try {
-            Object cam = Minecraft.getInstance().getEntityRenderDispatcher().camera;
-            if (cam == null) return Vec3.ZERO;
-            for (String name : new String[]{"getPos", "getPosition"}) {
-                try {
-                    Method m = cam.getClass().getMethod(name);
-                    Object r = m.invoke(cam);
-                    if (r instanceof Vec3 v) return v;
-                } catch (NoSuchMethodException ignored) {}
-            }
-        } catch (Exception ignored) {}
-        Minecraft mc = Minecraft.getInstance();
-        return mc.player != null ? new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ()) : Vec3.ZERO;
-    }
+    /** Pops the transform pushed by {@link #pushHudScale(GuiGraphicsExtractor, float)}. */
+    void popHudScale(GuiGraphicsExtractor context);
 
     class VersionHelperHolder {
         static VersionHelper INSTANCE;

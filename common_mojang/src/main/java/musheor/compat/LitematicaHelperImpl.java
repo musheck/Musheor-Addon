@@ -2,6 +2,7 @@
 
 package musheor.compat;
 
+import musheor.compat.VersionHelper;
 import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.schematic.LitematicaSchematic;
 import fi.dy.masa.litematica.util.FileType;
@@ -9,14 +10,13 @@ import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 import fi.dy.masa.litematica.schematic.placement.SubRegionPlacement;
 import fi.dy.masa.litematica.world.SchematicWorldHandler;
 import fi.dy.masa.litematica.world.WorldSchematic;
-import fi.dy.masa.malilib.util.LayerRange;
+import fi.dy.masa.malilib.util.position.LayerRange;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.AirBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import java.io.File;
 import java.lang.reflect.Method;
@@ -65,7 +65,7 @@ public class LitematicaHelperImpl implements LitematicaHelper {
     }
 
     private static LitematicaSchematic loadSchematic(File file) {
-        FileType fileType = FileType.fromFile(file);
+        FileType fileType = FileType.fromFile(file.toPath());
         // v1_21_5+: createFromFile(Path, String, FileType)
         try {
             Method m = LitematicaSchematic.class.getMethod("createFromFile",
@@ -391,10 +391,7 @@ public class LitematicaHelperImpl implements LitematicaHelper {
         if (worldSchematic == null) return null;
         if (!(worldSchematic.getBlockEntity(pos) instanceof SignBlockEntity sign)) return null;
 
-        SignText text = sign.getFrontText();
-        String[] lines = new String[4];
-        for (int i = 0; i < 4; i++) lines[i] = text.getMessage(i, false).getString();
-        return lines;
+        return VersionHelper.get().frontSignLines(sign);
     }
 
     @Override

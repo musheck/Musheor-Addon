@@ -4,7 +4,6 @@ package musheor.mixin;
 
 import musheor.utils.internal.RateController;
 import net.minecraft.network.Connection;
-import net.minecraft.network.packet.c2s.play.*;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;

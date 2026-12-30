@@ -7,7 +7,7 @@ import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.commands.arguments.PlayerListEntryArgumentType;
 import musheor.compat.VersionHelper;
 import musheor.utils.PearlStore;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 public class PearlStoreCommand extends Command {
     public PearlStoreCommand() {
@@ -15,7 +15,7 @@ public class PearlStoreCommand extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.then(literal("clear")
             .executes(context -> {
                 PearlStore.clearRecord();

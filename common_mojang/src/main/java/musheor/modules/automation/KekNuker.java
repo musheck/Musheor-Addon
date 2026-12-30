@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import java.awt.*;
 import java.util.*;
+import java.util.List;
 
 import static musheor.modules.automation.HighwayBuilder.getPlayerInitialDirection;
 import static musheor.modules.automation.HighwayBuilder.isEating;
@@ -302,7 +303,7 @@ public class KekNuker extends Module {
             BlockPos p = mc.player.blockPosition();
             List<BlockPos> below = blocksToBreak.stream()
                 .filter(pos -> pos.getX() == p.getX() && pos.getZ() == p.getZ() && pos.getY() < p.getY())
-                .sorted(Comparator.comparingInt(BlockPos::getY).reversed())
+                .sorted(Comparator.comparingInt((BlockPos b) -> b.getY()).reversed())
                 .toList();
 
             blocksToBreak.removeAll(below);
@@ -418,7 +419,7 @@ public class KekNuker extends Module {
                     BlockPos p = mc.player.blockPosition();
                     List<BlockPos> below = queueList.stream()
                         .filter(pos -> pos.getX() == p.getX() && pos.getZ() == p.getZ() && pos.getY() < p.getY())
-                        .sorted(Comparator.comparingInt(BlockPos::getY).reversed())
+                        .sorted(Comparator.comparingInt((BlockPos b) -> b.getY()).reversed())
                         .toList();
 
                     queueList.removeAll(below);
@@ -565,7 +566,7 @@ public class KekNuker extends Module {
 
     private ChunkPos getChunkInRing(ChunkPos center, int radius, int index) {
         if (radius == 0) return center;
-        int cx = center.x, cz = center.z;
+        int cx = center.x(), cz = center.z();
         if (index < 2 * radius + 1)
             return new ChunkPos(cx - radius + index, cz - radius);
         index -= 2 * radius + 1;
@@ -580,7 +581,7 @@ public class KekNuker extends Module {
 
     private BlockPos scanChunkForBreakTarget(ChunkPos chunk) {
         if (mc.level == null || mc.player == null) return null;
-        if (!mc.level.hasChunk(chunk.x, chunk.z)) return null;
+        if (!mc.level.hasChunk(chunk.x(), chunk.z())) return null;
 
         int minX = chunk.getMinBlockX(), maxX = chunk.getMaxBlockX();
         int minZ = chunk.getMinBlockZ(), maxZ = chunk.getMaxBlockZ();

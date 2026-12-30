@@ -14,9 +14,8 @@ import xaero.map.gui.GuiMap;
 @Mixin(value = GuiMap.class, remap = false)
 public abstract class MixinXaeroGuiMapCoords {
 
-    // Loom can't remap Screen#render through Xaero's class, so name both dev (Yarn) and production (intermediary) targets
     @ModifyExpressionValue(
-        method = {"render", "method_25394"},
+        method = "extractRenderState",
         at = @At(value = "INVOKE", target = "Lxaero/lib/client/config/ClientConfigManager;getEffective(Lxaero/lib/common/config/option/ConfigOption;)Ljava/lang/Object;", ordinal = 0, remap = false),
         slice = @Slice(from = @At(value = "FIELD", target = "Lxaero/map/common/config/option/WorldMapProfiledConfigOptions;COORDINATES:Lxaero/lib/common/config/option/BooleanConfigOption;", remap = false))
     )

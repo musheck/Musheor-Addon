@@ -5,7 +5,7 @@ package musheor.commands;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import meteordevelopment.meteorclient.commands.Command;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import java.awt.Desktop;
 import java.io.File;
 import java.io.IOException;
@@ -17,7 +17,7 @@ public class FolderCommand extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         // .folder — opens .minecraft root
         builder.executes(ctx -> {
             openFolder(mc.gameDirectory);

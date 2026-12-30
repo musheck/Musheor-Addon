@@ -14,7 +14,7 @@ import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.events.world.PlaySoundEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.mixininterface.IVec3d;
+import meteordevelopment.meteorclient.mixininterface.IVec3;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
@@ -1174,15 +1174,13 @@ public class KekBounce extends Module {
         String etaStr = XearoHelper.get().getEtaSuffix(currentXeWaypoint);
         if (etaStr == null || etaStr.isBlank()) etaStr = "...";
 
-        mc.player.displayClientMessage(
+        mc.player.sendOverlayMessage(
             Component.literal("[2bNav] ")
                 .setStyle(Style.EMPTY.withColor(ChatFormatting.AQUA))
                 .append(Component.literal("ETA ")
                     .setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)))
                 .append(Component.literal(etaStr)
-                    .setStyle(Style.EMPTY.withColor(ChatFormatting.WHITE).withBold(true))),
-            true
-        );
+                    .setStyle(Style.EMPTY.withColor(ChatFormatting.WHITE).withBold(true))));
     }
 
     public boolean bounceCheck() {

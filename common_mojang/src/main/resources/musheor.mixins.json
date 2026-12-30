@@ -1,0 +1,34 @@
+{
+  "required": true,
+  "package": "musheor.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AbstractClientPlayerEntityMixin",
+    "ChatScreenMixin",
+    "DebugHudMixin",
+    "MixinClientCommonNetworkHandler",
+    "MixinClientConnection",
+    "MixinClientPlayNetworkHandler",
+    "MixinClientPlayerEntity",
+    "MixinKeyboardInput",
+    "MixinPlayerEntityRenderer",
+    "ScreenHandlerMixin",
+    "ViaClientVehicleStorageMixin",
+    "MixinClientPlayerInteractionManager",
+    "meteor.PlayerListHudMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "MixinEntity",
+    "MixinLivingEntity",
+    "MixinPearlOutline",
+    "MixinPlayerOutline",
+    "MixinXaeroGuiMapCoords",
+    "MixinXaeroInfoDisplayCompiler",
+    "meteor.BetterTabMixin",
+    "meteor.MixinAutoGap",
+    "meteor.TimerMixin"
+  ]
+}

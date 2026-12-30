@@ -205,8 +205,8 @@ public class GatherItem extends Module {
 
         if (currentTarget == null) {
             ChatUtils.info(skippedUnreachable
-                ? "No reachable " + item.get().getName().getString() + " found nearby."
-                : "No more " + item.get().getName().getString() + " found nearby.");
+                ? "No reachable " + item.get().getDefaultInstance().getItemName().getString() + " found nearby."
+                : "No more " + item.get().getDefaultInstance().getItemName().getString() + " found nearby.");
 
             if (!isOnHighway() && hwb.isActive()) {
                 toggleAutoWalk(false);
@@ -262,7 +262,7 @@ public class GatherItem extends Module {
         goalTicks = 0;
 
         if (currentGoal == null) {
-            MusheorSystem.debug("No reachable position around the %s, skipping it...", item.get().getName().getString());
+            MusheorSystem.debug("No reachable position around the %s, skipping it...", item.get().getDefaultInstance().getItemName().getString());
             if (currentTarget != null) unreachable.put(currentTarget.getUUID(), tick + unreachableCooldown.get() * 20);
             skippedUnreachable = true;
             cancelBaritone();

@@ -8,7 +8,7 @@ import meteordevelopment.meteorclient.commands.Command;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.orbit.EventHandler;
 import musheor.utils.hud.screen.EchestConfigScreen;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 
 public class EchestConfigCommand extends Command {
     private boolean open = false;
@@ -22,7 +22,7 @@ public class EchestConfigCommand extends Command {
     }
 
     @Override
-    public void build(LiteralArgumentBuilder<SharedSuggestionProvider> builder) {
+    public void build(LiteralArgumentBuilder<ClientSuggestionProvider> builder) {
         builder.executes((context) -> {
             reset();
             return SINGLE_SUCCESS;
@@ -33,7 +33,7 @@ public class EchestConfigCommand extends Command {
     private void onTick(TickEvent.Pre event) {
         if (open) {
             if (--tick == 0) {
-                mc.execute(() -> mc.setScreen(new EchestConfigScreen(null)));
+                mc.execute(() -> mc.gui.setScreen(new EchestConfigScreen(null)));
                 open = false;
             }
         }
