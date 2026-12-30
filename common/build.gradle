@@ -3,7 +3,7 @@
 // This module is NOT built directly; version modules include its sources
 
 plugins {
-    id "fabric-loom" version "1.15-SNAPSHOT"
+    id "fabric-loom"
 }
 
 // Use 1.21.4 as the reference version for IDE

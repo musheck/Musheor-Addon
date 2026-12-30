@@ -45,7 +45,7 @@ Litematica, Baritone and Xaero's Minimap / World Map are optional. The modules t
 
 # Development
 ### Requirements
-- JDK 21
+- JDK 25 (the 1.21.x jars are still compiled for Java 21)
 
 You don't need to install Gradle. The included wrapper downloads the right version.
 

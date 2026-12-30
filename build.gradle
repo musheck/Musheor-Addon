@@ -1,4 +1,7 @@
-// fabric-loom versions are defined per-subproject
+// Loom is declared once here; each module applies the plugin it needs.
+plugins {
+    id 'fabric-loom' version '1.19.7' apply false
+}
 
 ext {
     // plus=true in gradle.properties or -Pplus / -Pplus=true on the command line; plus=false means public.
