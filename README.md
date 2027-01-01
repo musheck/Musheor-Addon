@@ -8,7 +8,7 @@
 </div>
 
 <div align="center">
-    <a href="https://www.minecraft.net/"><img alt="Minecraft" src="https://img.shields.io/badge/minecraft-1.21.4%20|%201.21.5%20|%201.21.8%20|%201.21.11-green"></a>
+    <a href="https://www.minecraft.net/"><img alt="Minecraft" src="https://img.shields.io/badge/minecraft-1.21.4%20|%201.21.5%20|%201.21.8%20|%201.21.11%20|%2026.2%20|%2026.3-green"></a>
     <a href="https://github.com/musheck/musheor-addon/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/musheck/musheor-addon/total"></a>
     <a href="https://discord.gg/musheor"><img alt="Discord" src="https://img.shields.io/discord/1467874501789225182?logo=discord&logoColor=white"></a>
     <a href="https://github.com/musheck/musheor-addon/actions/workflows/dev_build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/musheck/musheor-addon/dev_build.yml?logo=gradle"></a>
@@ -45,7 +45,7 @@ Litematica, Baritone and Xaero's Minimap / World Map are optional. The modules t
 
 # Development
 ### Requirements
-- JDK 21
+- JDK 25 (the 1.21.x jars are still compiled for Java 21)
 
 You don't need to install Gradle. The included wrapper downloads the right version.
 
@@ -83,6 +83,17 @@ The jars are written to `build/libs/public/`.
 This starts Minecraft with Meteor, Baritone and Musheor loaded. Each version runs from its own folder (for example `v1_21_4/run/1.21.4/`). To test a module that needs an optional mod such as Litematica, put that mod's jar in the `mods/` folder there. Every `run/` folder is gitignored.
 
 Gradle also generates IDE run configurations named `Minecraft Client (<version>)`.
+
+### Minecraft 26.2 and 26.3
+`./gradlew buildAll` builds these too (`./gradlew build26_2`, `build26_3` for one). 26.x ships unobfuscated, so these versions use Mojang names and can't share sources with the Yarn-based 1.21.x modules:
+
+| Path              | Contents                                                   |
+|-------------------|------------------------------------------------------------|
+| `common_mojang/`  | Source code and resources shared by 26.2 and 26.3.         |
+| `v26_2/`, `v26_3/`| Per-version module: `VersionHelperImpl` and `libs/`.       |
+| `gradle/mojang.gradle` | Build logic shared by the 26.x modules.               |
+
+A change to `common/` does not reach 26.x on its own and has to be applied in `common_mojang/` too. Plus builds are not set up for 26.x.
 
 ## Contributing
 Bug reports and pull requests are welcome. If you send a PR, build it for every version first (`./gradlew buildAll`), and say which Minecraft versions you tested on.
